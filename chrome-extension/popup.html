@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChangeMonitor Extension</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="logo">⚡</span>
+        <div>
+          <h1>ChangeMonitor</h1>
+          <span class="subtitle" id="currentUrlLabel">Loading tab...</span>
+        </div>
+      </div>
+      <button id="settingsToggleBtn" class="icon-btn" title="Settings & Credentials">⚙️</button>
+    </header>
+
+    <!-- Main Monitor Tab -->
+    <main id="mainView">
+      <!-- 1. Execution Mode -->
+      <div class="section">
+        <label class="section-label">Execution Mode</label>
+        <div class="segmented-control">
+          <button type="button" class="seg-btn active" data-exec="local">🖥️ This Browser</button>
+          <button type="button" class="seg-btn" data-exec="cloud">☁️ Cloud App</button>
+        </div>
+      </div>
+
+      <!-- 2. Action Mode -->
+      <div class="section">
+        <label class="section-label">Action</label>
+        <div class="segmented-control">
+          <button type="button" class="seg-btn" data-action="refresh_only">🔄 Refresh</button>
+          <button type="button" class="seg-btn active" data-action="monitor">🎯 Monitor</button>
+          <button type="button" class="seg-btn" data-action="click_button">🖱️ Click Btn</button>
+        </div>
+      </div>
+
+      <!-- 3. Timer & Focus -->
+      <div class="row-2">
+        <div class="field">
+          <label for="intervalSeconds">Interval (sec)</label>
+          <input type="number" id="intervalSeconds" min="5" max="86400" value="60" placeholder="60">
+        </div>
+        <div class="field">
+          <label for="focusMode">When to Refresh</label>
+          <select id="focusMode">
+            <option value="background">Also in Background</option>
+            <option value="focus_only">Only When Focused</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 4. Click Button Options (Only shown for Click Btn) -->
+      <div id="clickOptions" class="section box" style="display:none;">
+        <div class="row-between">
+          <label class="section-label" style="margin:0;">Button to Click</label>
+          <button type="button" id="pickClickBtn" class="btn-pick">🎯 Pick Button</button>
+        </div>
+        <div class="field" style="margin-top: 8px;">
+          <input type="text" id="clickSelectorValue" placeholder="button.refresh, #load-more">
+        </div>
+      </div>
+
+      <!-- 5. Target Selector (Shown for Monitor & Click Btn) -->
+      <div id="monitorOptions" class="section box">
+        <div class="row-between">
+          <label class="section-label" style="margin:0;">Target to Monitor for Change</label>
+          <button type="button" id="pickElementBtn" class="btn-pick">🎯 Pick Target</button>
+        </div>
+
+        <div class="row-2" style="margin-top: 8px;">
+          <div class="field">
+            <label for="selectorType">Compare</label>
+            <select id="selectorType">
+              <option value="full">Entire Page Text</option>
+              <option value="css">CSS Element</option>
+              <option value="json">JSON Response</option>
+              <option value="none" id="noneOption" style="display:none;">None (Click Only)</option>
+            </select>
+          </div>
+          <div class="field" id="selectorInputWrap" style="display:none;">
+            <label for="selectorValue" id="selectorLabel">Selector</label>
+            <input type="text" id="selectorValue" placeholder=".price, #stock, data.price">
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Notifications -->
+      <div class="section box">
+        <div class="row-between">
+          <label class="section-label" style="margin:0;">Notify On Change</label>
+          <button type="button" id="testNotifyPermBtn" class="link-btn" style="display:none;">Allow Browser
+            Alerts</button>
+        </div>
+        <div class="checkbox-row">
+          <label class="chk">
+            <input type="checkbox" id="notifyBrowser" checked>
+            <span>🔔 Browser</span>
+          </label>
+          <label class="chk">
+            <input type="checkbox" id="notifyTelegram">
+            <span>✈️ Telegram</span>
+          </label>
+          <label class="chk">
+            <input type="checkbox" id="notifyWhatsapp">
+            <span>💬 WhatsApp</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Status Banner -->
+      <div id="statusBanner" class="status-banner" style="display:none;">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">Monitoring active...</span>
+      </div>
+
+      <!-- Primary Action Button -->
+      <div class="actions">
+        <button type="button" id="startStopBtn" class="btn-primary">▶ Start Monitoring</button>
+      </div>
+    </main>
+
+    <!-- Settings View -->
+    <section id="settingsView" style="display:none;">
+      <div class="row-between" style="margin-bottom: 12px;">
+        <h2 style="margin:0; font-size:14px; color:#38bdf8;">⚙️ Notification & Cloud Settings</h2>
+        <button type="button" id="backToMainBtn" class="link-btn">← Back</button>
+      </div>
+
+      <div class="section">
+        <label class="section-label">Settings Source</label>
+        <div class="segmented-control">
+          <button type="button" class="seg-btn active" data-source="custom">✏️ Insert Own</button>
+          <button type="button" class="seg-btn" data-source="server">☁️ Use ChangeMonitor Server</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:10px;">
+        <label for="cloudServerUrl">ChangeMonitor Server URL</label>
+        <input type="url" id="cloudServerUrl" value="https://bharatchhatre.com/changedetector/"
+          placeholder="https://bharatchhatre.com/changedetector/">
+        <small class="hint">Used for Cloud App mode & syncing server settings (requires active login in
+          browser).</small>
+      </div>
+
+      <div id="customCredentialsBox">
+        <div class="box" style="margin-bottom:10px;">
+          <label class="section-label">✈️ Telegram</label>
+          <div class="field" style="margin-bottom:6px;">
+            <label for="tgBotToken">Bot Token</label>
+            <input type="text" id="tgBotToken" placeholder="123456:ABC-DEF...">
+          </div>
+          <div class="field">
+            <label for="tgChatId">Chat ID</label>
+            <input type="text" id="tgChatId" placeholder="-1001234567890">
+          </div>
+        </div>
+
+        <div class="box">
+          <label class="section-label">💬 WhatsApp (goWA / OpenWA)</label>
+          <div class="field" style="margin-bottom:6px;">
+            <label for="waProvider">Provider</label>
+            <select id="waProvider">
+              <option value="gowa">goWA (/send/message)</option>
+              <option value="openwa">OpenWA (/sendText)</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:6px;">
+            <label for="waApiUrl">Server Base URL</label>
+            <input type="url" id="waApiUrl" placeholder="https://gowa.example.com">
+          </div>
+          <div class="row-2" style="margin-bottom:6px;">
+            <div class="field">
+              <label for="waApiKey">API Key / user:pass</label>
+              <input type="text" id="waApiKey" placeholder="token or user:pass">
+            </div>
+            <div class="field">
+              <label for="waDeviceId">Device ID (Optional)</label>
+              <input type="text" id="waDeviceId" placeholder="X-Device-Id">
+            </div>
+          </div>
+          <div class="field">
+            <label for="waChatId">Target Phone / Group ID</label>
+            <input type="text" id="waChatId" placeholder="+919870948757">
+          </div>
+        </div>
+      </div>
+
+      <div id="serverSyncBox" class="box" style="display:none; text-align:center; padding:14px;">
+        <p style="margin:0 0 10px 0; font-size:12px; color:#94a3b8;">
+          When using ChangeMonitor Server settings, Cloud App mode will use your server's saved Telegram & WhatsApp
+          credentials automatically.
+        </p>
+        <a id="openServerLink" href="https://bharatchhatre.com/changedetector/" target="_blank" class="link-btn">Open
+          ChangeMonitor Dashboard ↗</a>
+      </div>
+
+      <button type="button" id="saveSettingsBtn" class="btn-primary" style="margin-top:12px;">💾 Save Settings</button>
+      <div id="settingsSavedMsg" class="hint" style="color:#34d399; text-align:center; margin-top:6px; display:none;">
+        Settings saved!</div>
+    </section>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>

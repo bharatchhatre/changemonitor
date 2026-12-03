@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2026-12-03]
+### Added
+- **Chrome Extension (`chrome-extension/`)**:
+  - Manifest V3 extension supporting Local Browser and Cloud App execution modes.
+  - Added Auto Refresh, Refresh + Change Monitor (Full Page, CSS Element Picker, JSON Path), and Auto-Click Button on timer (with async DOM/AJAX polling and separate monitor target).
+  - Added Focus-only vs Background execution options.
+  - Added Browser, Telegram, and WhatsApp (goWA/OpenWA) notifications with custom or ChangeMonitor server settings (`api.php?action=get_settings`).
+
+### Changed
+- Bumped minor version to `1.17.0`.
+
 ## [2026-11-26]
 ### Changed
 - Bumped minor version to `1.16.0`.

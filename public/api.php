@@ -585,6 +585,22 @@ try {
             echo $history;
             exit;
 
+        case 'get_settings':
+            $s = Storage::getSettings();
+            echo json_encode([
+                'success' => true,
+                'settings' => [
+                    'telegram_bot_token' => $s['telegram_bot_token'] ?? '',
+                    'telegram_chat_id' => $s['telegram_chat_id'] ?? '',
+                    'whatsapp_provider' => $s['whatsapp_provider'] ?? 'gowa',
+                    'whatsapp_api_url' => $s['whatsapp_api_url'] ?? $s['openwa_api_url'] ?? '',
+                    'whatsapp_api_key' => $s['whatsapp_api_key'] ?? $s['openwa_api_key'] ?? '',
+                    'whatsapp_chat_id' => $s['whatsapp_chat_id'] ?? $s['openwa_chat_id'] ?? '',
+                    'whatsapp_device_id' => $s['whatsapp_device_id'] ?? ''
+                ]
+            ]);
+            break;
+
         // --- Save Global Settings ---
         case 'save_settings':
             $settingsData = [
