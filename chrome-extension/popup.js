@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // Load global settings
-  const stored = await chrome.storage.local.get(['cm_settings', `tab_job_${tabId}`, `picked_${tabId}`, `picked_click_${tabId}`]);
+  const stored = await chrome.storage.local.get(['cm_settings', `tab_job_${tabId}`, `draft_job_${tabId}`, `picked_${tabId}`, `picked_click_${tabId}`]);
   const settings = stored.cm_settings || {};
 
   if (settings.settingsSource) {
@@ -165,8 +165,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     setTimeout(() => { msg.style.display = 'none'; }, 2000);
   });
 
-  // Load existing job for this tab
-  const job = stored[`tab_job_${tabId}`];
+  // Load existing job or draft for this tab
+  const job = stored[`tab_job_${tabId}`] || stored[`draft_job_${tabId}`];
   if (job) {
     isRunning = !!job.active;
     execMode = job.execMode || 'local';
@@ -205,9 +205,29 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   updateUI();
 
+  async function saveDraft() {
+    if (!tabId) return;
+    await chrome.storage.local.set({
+      [`draft_job_${tabId}`]: {
+        execMode,
+        actionMode,
+        intervalSeconds: parseInt(document.getElementById('intervalSeconds').value, 10) || 60,
+        focusMode: document.getElementById('focusMode').value,
+        clickSelector: document.getElementById('clickSelectorValue').value.trim(),
+        selectorType: selectorTypeEl.value,
+        selectorValue: selectorValueEl.value.trim(),
+        notifyBrowser: document.getElementById('notifyBrowser').checked,
+        notifyTelegram: document.getElementById('notifyTelegram').checked,
+        notifyWhatsapp: document.getElementById('notifyWhatsapp').checked,
+        active: isRunning
+      }
+    });
+  }
+
   // Pick Button to Click
   document.getElementById('pickClickBtn').addEventListener('click', async () => {
     if (!tabId) return;
+    await saveDraft();
     await chrome.scripting.executeScript({
       target: { tabId },
       files: ['content.js']
@@ -219,6 +239,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Pick Target Element to Monitor
   document.getElementById('pickElementBtn').addEventListener('click', async () => {
     if (!tabId) return;
+    await saveDraft();
     await chrome.scripting.executeScript({
       target: { tabId },
       files: ['content.js']

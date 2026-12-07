@@ -112,9 +112,13 @@ class Engine {
 
             // Send error notification if enabled
             if (!empty($settings['notify_on_error']) && !empty($monitor['notify_on_error'])) {
+                $errBody = "Failed to check target [{$monitor['name']}]\nURL: {$url}\nStatus Code: {$httpCode}\nError: {$errorMsg}";
+                if (!empty($monitor['notes'])) {
+                    $errBody .= "\n\nNotes: " . trim($monitor['notes']);
+                }
                 Notifier::dispatch(
                     "⚠️ Monitor Error: {$monitor['name']}",
-                    "Failed to check target [{$monitor['name']}]\nURL: {$url}\nStatus Code: {$httpCode}\nError: {$errorMsg}",
+                    $errBody,
                     ['url' => $url]
                 );
             }
@@ -211,6 +215,9 @@ class Engine {
 
             if (!empty($settings['notify_on_change']) && !empty($monitor['notify_on_change'] ?? true)) {
                 $msg = "Change detected on target: *{$monitor['name']}*\nChecked At: " . date('Y-m-d H:i:s') . "\nExtraction Mode: {$type}";
+                if (!empty($monitor['notes'])) {
+                    $msg .= "\nNotes: " . trim($monitor['notes']);
+                }
                 Notifier::dispatch(
                     "🚨 Change Detected: {$monitor['name']}",
                     $msg,

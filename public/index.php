@@ -1162,6 +1162,7 @@ $trashCount = count($trash);
                             <label class="form-label" for="monitorType">Extraction Mode</label>
                             <select id="monitorType" class="form-control">
                                 <option value="html_full">Full Page HTML / Text</option>
+                                <option value="xml">XML / SOAP (XPath or Full XML)</option>
                                 <option value="xpath">XPath Expression (DOM Node)</option>
                                 <option value="css">CSS Selector (.price, #content)</option>
                                 <option value="json">JSON API Dot-Path (data.items[0].price)</option>
@@ -1301,6 +1302,13 @@ $trashCount = count($trash);
                             <input type="checkbox" id="monitorNotifyWhatsapp">
                             💬 Send WhatsApp on Change
                         </label>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 1rem;">
+                        <label class="form-label" for="monitorNotes">Monitor Notes (Included in Notification Body)</label>
+                        <textarea id="monitorNotes" class="form-control" rows="2"
+                            placeholder="Optional notes about this target (e.g., Login account, purpose, expected values)..."
+                            style="font-size: 0.85rem;"></textarea>
                     </div>
 
                     <!-- Live Test Preview Output Box -->
@@ -1455,6 +1463,7 @@ $trashCount = count($trash);
                             <label class="form-label" for="bulkDefaultType">Extraction Mode</label>
                             <select id="bulkDefaultType" class="form-control">
                                 <option value="html_full">Full Page HTML / Text</option>
+                                <option value="xml">XML / SOAP (XPath or Full XML)</option>
                                 <option value="xpath">XPath Expression (DOM Node)</option>
                                 <option value="css">CSS Selector (.price, #content)</option>
                                 <option value="json">JSON API Dot-Path (data.items[0])</option>
@@ -1658,6 +1667,7 @@ $trashCount = count($trash);
                         <div id="bulkEditTypeFields" style="display: block; margin-top: 0.5rem;">
                             <select id="bulkEditTypeVal" class="form-control">
                                 <option value="html_full">Full Page HTML / Text</option>
+                                <option value="xml">XML / SOAP (XPath or Full XML)</option>
                                 <option value="xpath">XPath Expression (DOM Node)</option>
                                 <option value="css">CSS Selector (.price, #content)</option>
                                 <option value="json">JSON API Dot-Path</option>

@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2026-12-07]
+### Added
+- **XML / SOAP Extraction Mode & Auto-Detection**:
+  - Added `xml` extraction mode in `Extractor` supporting formatted XML/SOAP and XPath queries.
+  - Added `Extractor::detectFormat()` to automatically switch Extraction Mode (`json` / `xml`) during **Test & Live Preview**.
+- **Monitor Notes in Notifications**:
+  - Added `notes` field to Add/Edit Target modal and included it in change & error notification bodies.
+
+### Changed
+- Bumped minor version to `1.18.0`.
+
 ## [2026-12-03]
 ### Added
 - **Chrome Extension (`chrome-extension/`)**:

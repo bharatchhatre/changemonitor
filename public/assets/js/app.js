@@ -886,6 +886,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setChecked('monitorNotifyChange', data.notify_on_change !== false);
         setChecked('monitorNotifyError', data.notify_on_error !== false);
         setChecked('monitorNotifyWhatsapp', !!data.notify_whatsapp);
+        setVal('monitorNotes', data.notes || '');
 
         const peakEnabled = !!data.peak_schedule_enabled;
         const peakCheckbox = document.getElementById('monitorPeakScheduleEnabled');
@@ -954,6 +955,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 notify_on_change: document.getElementById('monitorNotifyChange')?.checked !== false,
                 notify_on_error: document.getElementById('monitorNotifyError')?.checked !== false,
                 notify_whatsapp: document.getElementById('monitorNotifyWhatsapp')?.checked || false,
+                notes: document.getElementById('monitorNotes')?.value || '',
                 csrf_token: csrfToken,
             };
 
@@ -1036,6 +1038,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     latestFetchedRawBody = data.raw_body || '';
                     latestFetchedContentType = data.content_type || '';
                     latestFetchedUrl = url;
+                    if (data.detected_type && type === 'html_full' && (data.detected_type === 'json' || data.detected_type === 'xml')) {
+                        const typeEl = document.getElementById('monitorType');
+                        if (typeEl) {
+                            typeEl.value = data.detected_type;
+                            showToast(`Auto-detected format: ${data.detected_type.toUpperCase()}`, 'info');
+                        }
+                    }
                     previewMeta.innerHTML = `<span class="badge badge-active">HTTP ${data.http_code}</span> &bull; Extracted Size: ${data.extracted_length} chars &bull; Speed: ${data.duration_ms}ms`;
                     previewContent.textContent = data.extracted || '(Empty match result)';
                     showToast('Extraction preview successful!', 'success');

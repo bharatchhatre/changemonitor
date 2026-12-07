@@ -39,6 +39,10 @@ class Extractor {
                     $extracted = self::extractJson($rawBody, $selector, $ignoreSelector);
                     break;
 
+                case 'xml':
+                    $extracted = self::extractXml($rawBody, $selector, $ignoreSelector);
+                    break;
+
                 case 'xpath':
                     $extracted = self::extractXPath($rawBody, $selector, $stripTags, $ignoreSelector);
                     break;
@@ -81,6 +85,88 @@ class Extractor {
                 'error' => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Auto-detect response format (json, xml, or html_full)
+     */
+    public static function detectFormat(string $rawBody, string $contentType = ''): string {
+        $ct = strtolower($contentType);
+        $trimmed = ltrim($rawBody);
+
+        if (str_contains($ct, 'application/json') || str_contains($ct, '+json')) {
+            return 'json';
+        }
+        if (str_contains($ct, 'text/xml') || str_contains($ct, 'application/xml') || str_contains($ct, 'application/soap+xml')) {
+            return 'xml';
+        }
+
+        if ($trimmed !== '' && ($trimmed[0] === '{' || $trimmed[0] === '[')) {
+            json_decode($trimmed, true);
+            if (json_last_error() === JSON_ERROR_NONE) {
+                return 'json';
+            }
+        }
+
+        if (str_starts_with($trimmed, '<?xml') || preg_match('/^<([a-z0-9_-]+:)?(Envelope|root|xml|response|data)\b/i', $trimmed)) {
+            return 'xml';
+        }
+
+        return 'html_full';
+    }
+
+    /**
+     * Extract from XML / SOAP response (supports XPath or full formatted XML)
+     */
+    private static function extractXml(string $xml, string $selector, string $ignoreSelector = ''): string {
+        $trimmed = trim($xml);
+        if ($trimmed === '') {
+            return '';
+        }
+
+        $dom = new \DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $dom->formatOutput = true;
+        libxml_use_internal_errors(true);
+        $loaded = $dom->loadXML($trimmed);
+        libxml_clear_errors();
+
+        if (!$loaded) {
+            return $trimmed;
+        }
+
+        $xpath = new \DOMXPath($dom);
+
+        if ($ignoreSelector !== '') {
+            foreach (self::parseMultiSelectors($ignoreSelector) as $ig) {
+                $nodes = @$xpath->query($ig);
+                if ($nodes !== false) {
+                    foreach ($nodes as $node) {
+                        if ($node->parentNode) {
+                            $node->parentNode->removeChild($node);
+                        }
+                    }
+                }
+            }
+        }
+
+        $selectors = self::parseMultiSelectors($selector);
+        if (empty($selectors)) {
+            return (string)$dom->saveXML();
+        }
+
+        $results = [];
+        foreach ($selectors as $sel) {
+            $nodes = @$xpath->query($sel);
+            if ($nodes === false) {
+                throw new \RuntimeException("Invalid XML XPath expression: $sel");
+            }
+            foreach ($nodes as $node) {
+                $results[] = trim($node->textContent);
+            }
+        }
+
+        return implode("\n", array_filter($results, fn($v) => $v !== ''));
     }
 
     /**

@@ -50,6 +50,7 @@ try {
             $fetchResult = Fetcher::request([
                 'url' => $url,
                 'method' => $input['method'] ?? 'GET',
+                'post_data' => $input['post_data'] ?? '',
                 'template' => $template,
                 'custom_headers' => $customHeaders,
                 'cookies' => $cookies,
@@ -67,6 +68,7 @@ try {
                 exit;
             }
 
+            $detectedType = Extractor::detectFormat($fetchResult['body'], $fetchResult['content_type'] ?? '');
             $ignoreSelector = trim($input['ignore_selector'] ?? '');
             $extractResult = Extractor::extract(
                 $fetchResult['body'],
@@ -91,6 +93,7 @@ try {
                 'success' => $extractResult['success'],
                 'http_code' => $fetchResult['http_code'],
                 'content_type' => $fetchResult['content_type'],
+                'detected_type' => $detectedType,
                 'duration_ms' => $fetchResult['duration_ms'],
                 'extracted' => $extracted,
                 'extracted_length' => strlen($extracted),
@@ -130,6 +133,7 @@ try {
                 'notify_on_change' => !empty($input['notify_on_change']),
                 'notify_on_error' => !empty($input['notify_on_error']),
                 'notify_whatsapp' => !empty($input['notify_whatsapp']),
+                'notes' => trim($input['notes'] ?? ''),
                 'status' => $input['status'] ?? 'active',
             ];
 
