@@ -152,7 +152,10 @@ class Extractor {
 
         $selectors = self::parseMultiSelectors($selector);
         if (empty($selectors)) {
-            return (string)$dom->saveXML();
+            $out = (string)$dom->saveXML();
+            // Decode embedded XML entities (e.g., SOAP Result strings containing &lt;Grid&gt;)
+            $out = html_entity_decode($out, ENT_QUOTES | ENT_XML1, 'UTF-8');
+            return $out;
         }
 
         $results = [];
