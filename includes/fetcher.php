@@ -198,7 +198,15 @@ class Fetcher {
                     if ($line === '' || str_starts_with($line, '#')) continue;
                     $parts = explode(':', $line, 2);
                     if (count($parts) === 2) {
-                        $mergedHeaders[trim($parts[0])] = trim($parts[1]);
+                        $hKey = ucwords(strtolower(trim($parts[0])), '-');
+                        $hVal = trim($parts[1]);
+                        // Remove any existing key with different casing
+                        foreach (array_keys($mergedHeaders) as $existingKey) {
+                            if (strcasecmp($existingKey, $hKey) === 0) {
+                                unset($mergedHeaders[$existingKey]);
+                            }
+                        }
+                        $mergedHeaders[$hKey] = $hVal;
                     }
                 }
             } elseif (is_array($options['custom_headers'])) {

@@ -698,7 +698,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (next) userAgent = next;
                 k++;
             } else if (token === "-d" || token === "--data" || token === "--data-raw" || token === "--data-binary") {
-                if (next) data = next;
+                if (next) {
+                    data = next;
+                    if (method === "GET") method = "POST";
+                }
                 k++;
             } else if (token.startsWith("http://") || token.startsWith("https://")) {
                 if (!url) url = token;

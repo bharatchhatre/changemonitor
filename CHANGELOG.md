@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-07]
 ### Fixed
+- Normalized custom header casing and case-insensitive header replacement in `Fetcher::request()` so lowercase DevTools headers (e.g. `content-type: text/xml`) work properly.
+- Auto-set `HTTP Method` to `POST` in `parseCurlCommand()` when `--data-raw` / `-d` is present.
 - Added `HTTP Method` (`GET`/`POST`/`HEAD`) and `POST Body / SOAP / JSON Payload` fields to Add/Edit Target modal, cURL importer, `test_preview`, and `save_monitor` so SOAP/POST requests send their body properly.
 - Fixed `type is not defined` JS error in `test_preview` auto-detection handler (`payload.type`).
 
