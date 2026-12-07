@@ -584,6 +584,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tokens = [];
         let curr = "";
         let inSingle = false;
+        let inAnsiSingle = false;
         let inDouble = false;
         let isEscaped = false;
 
@@ -596,17 +597,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 continue;
             }
 
-            if (char === "\\" && !inSingle) {
+            if (char === "\\" && (!inSingle || inAnsiSingle)) {
                 isEscaped = true;
                 continue;
             }
 
-            if (char === "$" && i + 1 < str.length && (str[i + 1] === "'" || str[i + 1] === '"') && !inSingle && !inDouble) {
+            if (char === "$" && i + 1 < str.length && str[i + 1] === "'" && !inSingle && !inDouble) {
+                inAnsiSingle = true;
+                inSingle = true;
+                i++; // Consume the opening '
+                continue;
+            }
+
+            if (char === "$" && i + 1 < str.length && str[i + 1] === '"' && !inSingle && !inDouble) {
                 continue; // Skip the bash ANSI-C dollar prefix
             }
 
             if (char === "'" && !inDouble) {
                 inSingle = !inSingle;
+                if (!inSingle) inAnsiSingle = false;
                 continue;
             }
 
@@ -757,7 +766,8 @@ document.addEventListener('DOMContentLoaded', () => {
             cookies: cookies,
             userAgent: userAgent,
             template: suggestedTemplate,
-            method: method
+            method: method,
+            data: data
         };
     }
 
