@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-07]
+### Fixed
+- Fixed `type is not defined` JS error in `test_preview` auto-detection handler (`payload.type`).
+
 ### Added
 - **XML / SOAP Extraction Mode & Auto-Detection**:
   - Added `xml` extraction mode in `Extractor` supporting formatted XML/SOAP and XPath queries.

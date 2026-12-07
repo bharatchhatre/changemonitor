@@ -1038,7 +1038,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     latestFetchedRawBody = data.raw_body || '';
                     latestFetchedContentType = data.content_type || '';
                     latestFetchedUrl = url;
-                    if (data.detected_type && type === 'html_full' && (data.detected_type === 'json' || data.detected_type === 'xml')) {
+                    if (data.detected_type && payload.type === 'html_full' && (data.detected_type === 'json' || data.detected_type === 'xml')) {
                         const typeEl = document.getElementById('monitorType');
                         if (typeEl) {
                             typeEl.value = data.detected_type;
