@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-07]
 ### Fixed
+- Supported case-insensitive tag names (e.g. `soap:body`, `GetProposalStagesResult`) in `Extractor::extractXml()` with decoded XML node output.
 - Fixed `parseCurlCommand()` in `app.js` to return `data` (POST body) and handle bash ANSI-C `$'...'` escaped single quotes (`\'`).
 - Decoded embedded SOAP XML entities (`&lt;Grid&gt;` → `<Grid>`) in `Extractor::extractXml()` for readable XML previews and diffs.
 - Normalized custom header casing and case-insensitive header replacement in `Fetcher::request()` so lowercase DevTools headers (e.g. `content-type: text/xml`) work properly.

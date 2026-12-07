@@ -160,16 +160,39 @@ class Extractor {
 
         $results = [];
         foreach ($selectors as $sel) {
-            $nodes = @$xpath->query($sel);
+            $sel = trim($sel);
+            if ($sel === '') continue;
+
+            // If user entered a simple tag name (e.g. "soap:body" or "GetProposalStagesResult") instead of XPath
+            if (!preg_match('/^(\/|\.|\()/', $sel)) {
+                $lowerSel = strtolower($sel);
+                if (str_contains($lowerSel, ':')) {
+                    $xpathQuery = "//*[translate(name(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') = " . self::xpathLiteral($lowerSel) . "]";
+                } else {
+                    $xpathQuery = "//*[translate(local-name(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') = " . self::xpathLiteral($lowerSel) . "]";
+                }
+            } else {
+                $xpathQuery = $sel;
+            }
+
+            $nodes = @$xpath->query($xpathQuery);
             if ($nodes === false) {
                 throw new \RuntimeException("Invalid XML XPath expression: $sel");
             }
             foreach ($nodes as $node) {
-                $results[] = trim($node->textContent);
+                $nodeXml = (string)$dom->saveXML($node);
+                $results[] = trim(html_entity_decode($nodeXml, ENT_QUOTES | ENT_XML1, 'UTF-8'));
             }
         }
 
         return implode("\n", array_filter($results, fn($v) => $v !== ''));
+    }
+
+    private static function xpathLiteral(string $value): string {
+        if (!str_contains($value, "'")) {
+            return "'" . $value . "'";
+        }
+        return "concat('" . str_replace("'", "', \"'\", '", $value) . "')";
     }
 
     /**
