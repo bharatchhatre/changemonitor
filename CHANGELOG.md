@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-07]
 ### Fixed
+- Added `HTTP Method` (`GET`/`POST`/`HEAD`) and `POST Body / SOAP / JSON Payload` fields to Add/Edit Target modal, cURL importer, `test_preview`, and `save_monitor` so SOAP/POST requests send their body properly.
 - Fixed `type is not defined` JS error in `test_preview` auto-detection handler (`payload.type`).
 
 ### Added

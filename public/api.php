@@ -114,6 +114,8 @@ try {
                 'id' => $input['id'] ?? null,
                 'name' => $name,
                 'url' => $url,
+                'method' => strtoupper($input['method'] ?? 'GET'),
+                'post_data' => $input['post_data'] ?? '',
                 'group' => trim($input['group'] ?? 'General') ?: 'General',
                 'type' => $input['type'] ?? 'html_full',
                 'selector' => trim($input['selector'] ?? ''),

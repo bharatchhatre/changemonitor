@@ -787,6 +787,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 cookiesEl.value = parsed.cookies;
             }
         }
+        const methodEl = document.getElementById("monitorMethod");
+        if (methodEl) {
+            methodEl.value = (parsed.method || "GET").toUpperCase();
+        }
+        const postDataEl = document.getElementById("monitorPostData");
+        if (postDataEl) {
+            postDataEl.value = parsed.data || "";
+        }
         if (parsed.template) {
             const templateEl = document.getElementById("monitorTemplate");
             if (templateEl) {
@@ -882,6 +890,8 @@ document.addEventListener('DOMContentLoaded', () => {
         setVal('monitorInterval', data.interval_mins || 15);
         setVal('monitorHeaders', data.custom_headers);
         setVal('monitorCookies', data.cookies);
+        setVal('monitorMethod', (data.method || 'GET').toUpperCase());
+        setVal('monitorPostData', data.post_data || '');
         setChecked('monitorStripTags', data.strip_tags);
         setChecked('monitorNotifyChange', data.notify_on_change !== false);
         setChecked('monitorNotifyError', data.notify_on_error !== false);
@@ -951,6 +961,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 offpeak_interval_mins: parseInt(document.getElementById('monitorOffpeakInterval')?.value || '60', 10),
                 custom_headers: document.getElementById('monitorHeaders')?.value || '',
                 cookies: document.getElementById('monitorCookies')?.value || '',
+                method: document.getElementById('monitorMethod')?.value || 'GET',
+                post_data: document.getElementById('monitorPostData')?.value || '',
                 strip_tags: document.getElementById('monitorStripTags')?.checked || false,
                 notify_on_change: document.getElementById('monitorNotifyChange')?.checked !== false,
                 notify_on_error: document.getElementById('monitorNotifyError')?.checked !== false,
@@ -1016,6 +1028,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 browser_template: document.getElementById('monitorTemplate').value,
                 custom_headers: document.getElementById('monitorHeaders').value,
                 cookies: document.getElementById('monitorCookies').value,
+                method: document.getElementById('monitorMethod')?.value || 'GET',
+                post_data: document.getElementById('monitorPostData')?.value || '',
                 strip_tags: document.getElementById('monitorStripTags').checked,
                 csrf_token: csrfToken,
             };

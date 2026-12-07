@@ -1286,6 +1286,23 @@ $trashCount = count($trash);
                     </div>
 
                     <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="monitorMethod">HTTP Method</label>
+                            <select id="monitorMethod" class="form-control">
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                                <option value="HEAD">HEAD</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="monitorPostData">POST Body / SOAP / JSON Payload (Optional)</label>
+                            <textarea id="monitorPostData" class="form-control" rows="2"
+                                placeholder="<soap:Envelope>...</soap:Envelope> or {&quot;key&quot;:&quot;val&quot;}"
+                                style="font-family: monospace; font-size: 0.8rem;"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
                         <label class="checkbox-label">
                             <input type="checkbox" id="monitorStripTags" checked>
                             Strip HTML tags before comparing
