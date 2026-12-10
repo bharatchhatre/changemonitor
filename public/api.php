@@ -120,6 +120,7 @@ try {
                 'type' => $input['type'] ?? 'html_full',
                 'selector' => trim($input['selector'] ?? ''),
                 'ignore_selector' => trim($input['ignore_selector'] ?? ''),
+                'json_list_enabled' => !empty($input['json_list_enabled']),
                 'json_list_path' => trim($input['json_list_path'] ?? ''),
                 'json_item_key' => trim($input['json_item_key'] ?? ''),
                 'json_track_field' => trim($input['json_track_field'] ?? ''),

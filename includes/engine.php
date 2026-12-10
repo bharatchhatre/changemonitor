@@ -348,6 +348,9 @@ class Engine {
      * @return array<int, array<string, mixed>>|null
      */
     private static function detectSchemeCategoryChanges(string $oldSnapshot, string $newSnapshot, array $monitor = []): ?array {
+        if (array_key_exists('json_list_enabled', $monitor) && empty($monitor['json_list_enabled'])) {
+            return null;
+        }
         $oldData = json_decode($oldSnapshot, true);
         $newData = json_decode($newSnapshot, true);
         if (!is_array($oldData) || !is_array($newData)) {

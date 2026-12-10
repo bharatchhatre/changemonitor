@@ -257,6 +257,121 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function syncJsonListTrackingUI() {
+        const enabled = document.getElementById('monitorJsonListEnabled')?.checked || false;
+        const body = document.getElementById('jsonListTrackingBody');
+        const pickBtn = document.getElementById('btnPickJsonList');
+        if (body) body.style.display = enabled ? 'block' : 'none';
+        if (pickBtn) pickBtn.style.display = enabled ? 'inline-flex' : 'none';
+        if (enabled) updateJsonListLivePreview();
+    }
+
+    function resolveJsonPathClient(obj, path) {
+        if (!path) return obj;
+        return path.split('.').reduce((acc, k) => (acc && typeof acc === 'object' ? acc[k] : undefined), obj);
+    }
+
+    function updateJsonListLivePreview() {
+        const previewEl = document.getElementById('jsonListLivePreview');
+        if (!previewEl) return;
+
+        const monName = document.getElementById('monitorName')?.value?.trim() || 'Mhada FCFS Lottery 161';
+        const listPath = document.getElementById('monitorJsonListPath')?.value?.trim() || 'schemeList';
+        const itemKey = document.getElementById('monitorJsonItemKey')?.value?.trim() || 'schemeCode';
+        const trackField = document.getElementById('monitorJsonTrackField')?.value?.trim() || 'categoryCodesWithCount';
+        const notifyRaw = document.getElementById('monitorJsonNotifyFields')?.value?.trim() || '';
+        const notifyFields = notifyRaw ? notifyRaw.split(',').map(s => s.trim()).filter(Boolean) : [itemKey, 'schemeName', trackField];
+
+        let sampleItem = {
+            schemeCode: '740',
+            schemeName: 'CASTLE-GATE-A-WING-CHIKHALI-1BHK',
+            categoryCodesWithCount: ['GP - 2']
+        };
+        let prevVal = 'GP - 0';
+
+        if (typeof latestFetchedRawBody === 'string' && latestFetchedRawBody.trim()) {
+            try {
+                const parsed = JSON.parse(latestFetchedRawBody);
+                const arr = resolveJsonPathClient(parsed, listPath);
+                if (Array.isArray(arr) && arr.length > 0 && typeof arr[0] === 'object') {
+                    sampleItem = arr[0];
+                    const cur = sampleItem[trackField];
+                    prevVal = Array.isArray(cur) ? cur.join(', ') : String(cur ?? 'N/A');
+                }
+            } catch (e) { }
+        }
+
+        const keyVal = sampleItem[itemKey] ?? '740';
+        const lines = [
+            `🚨 ${monName} - ${keyVal}`,
+            `Change detected on target: *${monName}*`
+        ];
+        notifyFields.forEach(f => {
+            const v = sampleItem[f];
+            const formatted = Array.isArray(v) ? v.join(', ') : (v !== undefined ? String(v).trim() : `<${f}>`);
+            lines.push(`${f}: ${formatted}`);
+        });
+        lines.push(`Previous (${trackField}): ${prevVal}`);
+        previewEl.textContent = lines.join('\n');
+    }
+
+    const jsonListEnabledCb = document.getElementById('monitorJsonListEnabled');
+    if (jsonListEnabledCb) {
+        jsonListEnabledCb.addEventListener('change', syncJsonListTrackingUI);
+    }
+    ['monitorJsonListPath', 'monitorJsonItemKey', 'monitorJsonTrackField', 'monitorJsonNotifyFields', 'monitorName'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', updateJsonListLivePreview);
+    });
+
+    const btnPickJsonList = document.getElementById('btnPickJsonList');
+    if (btnPickJsonList) {
+        btnPickJsonList.addEventListener('click', () => {
+            if (typeof latestFetchedRawBody !== 'string' || !latestFetchedRawBody.trim()) {
+                alert('Click "Test Fetch" first to load live JSON from the target URL.');
+                return;
+            }
+            let parsed;
+            try {
+                parsed = JSON.parse(latestFetchedRawBody);
+            } catch (e) {
+                alert('The fetched response is not valid JSON.');
+                return;
+            }
+            let foundPath = '';
+            let foundArr = null;
+            if (Array.isArray(parsed) && parsed.length && typeof parsed[0] === 'object') {
+                foundArr = parsed;
+            } else if (parsed && typeof parsed === 'object') {
+                for (const [k, v] of Object.entries(parsed)) {
+                    if (Array.isArray(v) && v.length && typeof v[0] === 'object') {
+                        foundPath = k;
+                        foundArr = v;
+                        break;
+                    }
+                }
+            }
+            if (!foundArr) {
+                alert('No array of objects found in the fetched JSON.');
+                return;
+            }
+            const keys = Object.keys(foundArr[0]);
+            const guessKey = keys.find(k => /code|id|key/i.test(k)) || keys[0] || '';
+            const guessTrack = keys.find(k => /count|category|status|stock|price/i.test(k)) || keys[keys.length - 1] || '';
+            const guessNotify = [guessKey, keys.find(k => /name|title/i.test(k)), guessTrack].filter(Boolean).join(', ');
+
+            const lpEl = document.getElementById('monitorJsonListPath');
+            const ikEl = document.getElementById('monitorJsonItemKey');
+            const tfEl = document.getElementById('monitorJsonTrackField');
+            const nfEl = document.getElementById('monitorJsonNotifyFields');
+            if (lpEl) lpEl.value = foundPath;
+            if (ikEl) ikEl.value = guessKey;
+            if (tfEl) tfEl.value = guessTrack;
+            if (nfEl) nfEl.value = guessNotify;
+            updateJsonListLivePreview();
+        });
+    }
+
     // ==========================================
     // --- CMD+K / CTRL+K COMMAND PALETTE ---
     // ==========================================
@@ -1147,10 +1262,13 @@ document.addEventListener('DOMContentLoaded', () => {
         setVal('monitorType', data.type || 'html_full');
         setVal('monitorSelector', data.selector);
         setVal('monitorIgnoreSelector', data.ignore_selector);
+        const jsonListEnabled = !!(data.json_list_enabled || data.json_list_path || data.json_track_field);
+        setChecked('monitorJsonListEnabled', jsonListEnabled);
         setVal('monitorJsonListPath', data.json_list_path || '');
         setVal('monitorJsonItemKey', data.json_item_key || '');
         setVal('monitorJsonTrackField', data.json_track_field || '');
         setVal('monitorJsonNotifyFields', data.json_notify_fields || '');
+        if (typeof syncJsonListTrackingUI === 'function') syncJsonListTrackingUI();
         setVal('monitorTemplate', data.browser_template || 'chrome_mac');
         setVal('monitorInterval', data.interval_mins || 15);
         setVal('monitorHeaders', data.custom_headers);
@@ -1217,6 +1335,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 type: document.getElementById('monitorType')?.value || 'html_full',
                 selector: document.getElementById('monitorSelector')?.value || '',
                 ignore_selector: document.getElementById('monitorIgnoreSelector')?.value || '',
+                json_list_enabled: document.getElementById('monitorJsonListEnabled')?.checked || false,
                 json_list_path: document.getElementById('monitorJsonListPath')?.value || '',
                 json_item_key: document.getElementById('monitorJsonItemKey')?.value || '',
                 json_track_field: document.getElementById('monitorJsonTrackField')?.value || '',

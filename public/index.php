@@ -1261,29 +1261,44 @@ $trashCount = count($trash);
                             </div>
                         </div>
                         <div class="form-group" id="jsonListTrackingGroup" style="border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; background: rgba(15, 23, 42, 0.35);">
-                            <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem;">
-                                📋 Per-Item JSON List Tracking (Optional)
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                                <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; font-weight: 600; margin: 0; min-height: 36px;">
+                                    <input type="checkbox" id="monitorJsonListEnabled" class="custom-checkbox">
+                                    <span>📋 Per-Item JSON List Tracking</span>
+                                </label>
+                                <button type="button" class="btn btn-secondary btn-sm" id="btnPickJsonList"
+                                    style="display: none; padding: 0.25rem 0.6rem; font-size: 0.75rem; min-height: 32px;"
+                                    title="Auto-detect array & fields from live fetched JSON">
+                                    🎯 Pick from Live JSON
+                                </button>
                             </div>
-                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.5rem;">
-                                <div>
-                                    <label class="form-label" for="monitorJsonListPath" style="font-size: 0.78rem;">Tracked Array Path</label>
-                                    <input type="text" id="monitorJsonListPath" class="form-control" placeholder="e.g. schemeList">
+                            <div id="jsonListTrackingBody" style="display: none; margin-top: 0.75rem;">
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; align-items: start;">
+                                    <div style="display: grid; gap: 0.5rem;">
+                                        <div>
+                                            <label class="form-label" for="monitorJsonListPath" style="font-size: 0.78rem;">Tracked Array Path</label>
+                                            <input type="text" id="monitorJsonListPath" class="form-control" placeholder="e.g. schemeList">
+                                        </div>
+                                        <div>
+                                            <label class="form-label" for="monitorJsonItemKey" style="font-size: 0.78rem;">Item Key Field</label>
+                                            <input type="text" id="monitorJsonItemKey" class="form-control" placeholder="e.g. schemeCode">
+                                        </div>
+                                        <div>
+                                            <label class="form-label" for="monitorJsonTrackField" style="font-size: 0.78rem;">Tracked Value Field</label>
+                                            <input type="text" id="monitorJsonTrackField" class="form-control" placeholder="e.g. categoryCodesWithCount">
+                                        </div>
+                                        <div>
+                                            <label class="form-label" for="monitorJsonNotifyFields" style="font-size: 0.78rem;">Notification Fields (comma-separated)</label>
+                                            <input type="text" id="monitorJsonNotifyFields" class="form-control" placeholder="e.g. schemeCode, schemeName, categoryCodesWithCount">
+                                        </div>
+                                    </div>
+                                    <div style="border: 1px solid var(--border-color); border-radius: 8px; padding: 0.65rem; background: var(--bg-code, #0b1329);">
+                                        <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.4rem;">
+                                            ⚡ Live Notification Preview (Simulated Change)
+                                        </div>
+                                        <pre id="jsonListLivePreview" style="margin: 0; font-size: 0.76rem; line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: #e2e8f0;"></pre>
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="form-label" for="monitorJsonItemKey" style="font-size: 0.78rem;">Item Key Field</label>
-                                    <input type="text" id="monitorJsonItemKey" class="form-control" placeholder="e.g. schemeCode">
-                                </div>
-                                <div>
-                                    <label class="form-label" for="monitorJsonTrackField" style="font-size: 0.78rem;">Tracked Value Field</label>
-                                    <input type="text" id="monitorJsonTrackField" class="form-control" placeholder="e.g. categoryCodesWithCount">
-                                </div>
-                                <div>
-                                    <label class="form-label" for="monitorJsonNotifyFields" style="font-size: 0.78rem;">Notification Fields</label>
-                                    <input type="text" id="monitorJsonNotifyFields" class="form-control" placeholder="e.g. schemeCode, schemeName, categoryCodesWithCount">
-                                </div>
-                            </div>
-                            <div class="form-hint" style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.35rem;">
-                                Sends one notification per changed item in the JSON array with the specified fields.
                             </div>
                         </div>
                     </div>

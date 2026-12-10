@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-10]
 ### Added
+- **Collapsible Per-Item JSON List Tracking UI**: Added enable/disable toggle (default disabled), `🎯 Pick from Live JSON` auto-detector, and a side-by-side live notification preview in `index.php`, `app.js`, `api.php`, and `engine.php`.
 - **System Logs Pagination**: Added client-side pagination (`20` / `50` / `100` / `All` per page, `← Prev`, `Page X of Y`, `Next →`) to Server Error & System Logs in `index.php` and `app.js`.
 - **System Logs Detail Modal**: Made log rows in Server Error & System Logs clickable to open a detail modal showing the full message, formatted context payload, and resolved monitor details (name, URL, group, mode, status, last error).
 - **Configurable Per-Item JSON List Tracking**: Added `json_list_path`, `json_item_key`, `json_track_field`, and `json_notify_fields` per-monitor settings in `index.php`, `app.js`, `api.php`, and `engine.php` so each monitor can customize which JSON array, item key, tracked field, and notification fields are used.
