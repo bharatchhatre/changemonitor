@@ -11,6 +11,19 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/request_queue.php';
 
+// Protect behind admin authentication
+if (!Auth::check()) {
+    if (isset($_GET['api']) || (isset($_GET['action']) && $_GET['action'] === 'view_image')) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'error' => 'Unauthorized']);
+        exit;
+    }
+    header('Location: index.php');
+    exit;
+}
+session_write_close();
+
 // Serve raw request images
 if (isset($_GET['action']) && $_GET['action'] === 'view_image') {
     $id = preg_replace('/[^a-zA-Z0-9_]/', '', $_GET['id'] ?? '');
@@ -50,10 +63,14 @@ if (isset($_GET['api'])) {
     if ($_GET['api'] === 'list') {
         $items = RequestQueue::listRequests(50);
         $autoEnabled = RequestQueue::isAutoResponseEnabled();
+        $autoWindow = RequestQueue::getAutoResponseWindow();
+        $analytics = RequestQueue::getAnalytics();
         echo json_encode([
             'success' => true,
             'requests' => $items,
-            'auto_response_enabled' => $autoEnabled
+            'auto_response_enabled' => $autoEnabled,
+            'auto_response_window' => $autoWindow,
+            'analytics' => $analytics
         ]);
         exit;
     }
@@ -67,6 +84,20 @@ if (isset($_GET['api'])) {
         exit;
     }
 
+    // 4. Set auto response window (min/max seconds)
+    if ($_GET['api'] === 'set_window' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+        $min = isset($input['min']) && is_numeric($input['min']) ? (float)$input['min'] : 5.0;
+        $max = isset($input['max']) && is_numeric($input['max']) ? (float)$input['max'] : 30.0;
+        if ($min < 0 || $max < $min) {
+            echo json_encode(['success' => false, 'error' => 'Invalid window range']);
+            exit;
+        }
+        RequestQueue::setAutoResponseWindow($min, $max);
+        echo json_encode(['success' => true, 'auto_response_window' => RequestQueue::getAutoResponseWindow()]);
+        exit;
+    }
+
     echo json_encode(['success' => false, 'error' => 'Unknown API action']);
     exit;
 }
@@ -74,6 +105,8 @@ if (isset($_GET['api'])) {
 // Render Request/Response Dashboard View
 $requests = RequestQueue::listRequests(50);
 $autoResponseEnabled = RequestQueue::isAutoResponseEnabled();
+$autoResponseWindow = RequestQueue::getAutoResponseWindow();
+$analytics = RequestQueue::getAnalytics();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -296,10 +329,18 @@ $autoResponseEnabled = RequestQueue::isAutoResponseEnabled();
             <div>
                 <h1>💬 WhatsApp Connector &bull; Requests</h1>
                 <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.25rem 0 0 0;">
-                    Incoming image requests appear here live. Type and send your response; if untouched within the window (5s–30s), the automatic solver provides the answer.
+                    Incoming image requests appear here live. Type and send your response; if untouched within the window (<span id="windowSummary"><?= rtrim(rtrim(number_format($autoResponseWindow['min'], 1, '.', ''), '0'), '.') ?>s–<?= rtrim(rtrim(number_format($autoResponseWindow['max'], 1, '.', ''), '0'), '.') ?>s</span>), the automatic solver provides the answer.
                 </p>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                <div class="switch-wrap" title="Auto response wait window in seconds (default 5s–30s)" style="gap: 0.4rem;">
+                    <span style="font-weight: 600; color: #cbd5e1; font-size: 0.85rem;">Window:</span>
+                    <input type="number" id="windowMinInput" min="0" step="0.5" value="<?= htmlspecialchars((string)$autoResponseWindow['min']) ?>" aria-label="Minimum auto response seconds" style="width: 60px; min-height: 44px; padding: 0.25rem 0.4rem; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.85rem; text-align: center;">
+                    <span style="color: #94a3b8;">–</span>
+                    <input type="number" id="windowMaxInput" min="0" step="0.5" value="<?= htmlspecialchars((string)$autoResponseWindow['max']) ?>" aria-label="Maximum auto response seconds" style="width: 60px; min-height: 44px; padding: 0.25rem 0.4rem; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.85rem; text-align: center;">
+                    <span style="color: #94a3b8; font-size: 0.8rem;">s</span>
+                    <button type="button" id="saveWindowBtn" onclick="saveAutoWindow()" style="min-height: 44px; padding: 0 0.75rem; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Set</button>
+                </div>
                 <label class="switch-wrap" title="When ON, system automatically provides an answer if no human responds. When OFF, unanswered requests fail.">
                     <span style="font-weight: 600; color: #cbd5e1;">Auto Response:</span>
                     <label class="toggle-switch">
@@ -315,6 +356,61 @@ $autoResponseEnabled = RequestQueue::isAutoResponseEnabled();
                 </div>
             </div>
         </div>
+
+        <!-- Analytics & Counters -->
+        <section id="analyticsSection" style="margin-bottom: 1.5rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem;">
+                <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid #334155; border-radius: 10px; padding: 0.85rem 1rem;">
+                    <div style="font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em;">This Hour</div>
+                    <div id="statHourTotal" style="font-size: 1.6rem; font-weight: 700; color: #f8fafc; margin: 0.15rem 0;"><?= (int)$analytics['this_hour']['total'] ?></div>
+                    <div id="statHourSub" style="font-size: 0.75rem; color: #94a3b8;">Manual: <span style="color:#25d366;"><?= (int)$analytics['this_hour']['manual'] ?></span> &bull; Auto: <span style="color:#f59e0b;"><?= (int)$analytics['this_hour']['auto'] ?></span></div>
+                </div>
+                <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid #334155; border-radius: 10px; padding: 0.85rem 1rem;">
+                    <div style="font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em;">Today</div>
+                    <div id="statDayTotal" style="font-size: 1.6rem; font-weight: 700; color: #f8fafc; margin: 0.15rem 0;"><?= (int)$analytics['today']['total'] ?></div>
+                    <div id="statDaySub" style="font-size: 0.75rem; color: #94a3b8;">Manual: <span style="color:#25d366;"><?= (int)$analytics['today']['manual'] ?></span> &bull; Auto: <span style="color:#f59e0b;"><?= (int)$analytics['today']['auto'] ?></span></div>
+                </div>
+                <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid #334155; border-radius: 10px; padding: 0.85rem 1rem;">
+                    <div style="font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em;">All-Time</div>
+                    <div id="statAllTotal" style="font-size: 1.6rem; font-weight: 700; color: #f8fafc; margin: 0.15rem 0;"><?= (int)$analytics['total'] ?></div>
+                    <div id="statAllSub" style="font-size: 0.75rem; color: #94a3b8;">Manual: <span style="color:#25d366;"><?= (int)$analytics['manual'] ?></span> &bull; Auto: <span style="color:#f59e0b;"><?= (int)$analytics['auto'] ?></span></div>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem;">
+                <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid #334155; border-radius: 10px; padding: 0.85rem 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <span style="font-size: 0.8rem; font-weight: 600; color: #cbd5e1;">Last 24 Hours (Hourly)</span>
+                        <span style="font-size: 0.7rem; color: #94a3b8;"><span style="color:#25d366;">&#9632;</span> Manual &nbsp; <span style="color:#f59e0b;">&#9632;</span> Auto</span>
+                    </div>
+                    <div id="hourlyChart" style="display: flex; align-items: flex-end; gap: 3px; height: 72px; padding-top: 4px;"></div>
+                </div>
+                <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid #334155; border-radius: 10px; padding: 0.85rem 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <span style="font-size: 0.8rem; font-weight: 600; color: #cbd5e1;">Last 7 Days (Daily)</span>
+                        <span style="font-size: 0.7rem; color: #94a3b8;"><span style="color:#25d366;">&#9632;</span> Manual &nbsp; <span style="color:#f59e0b;">&#9632;</span> Auto</span>
+                    </div>
+                    <div id="dailyChart" style="display: flex; align-items: flex-end; gap: 6px; height: 72px; padding-top: 4px;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- OCR Endpoint API Docs -->
+        <details style="margin-bottom: 1.5rem; background: rgba(30, 41, 59, 0.55); border: 1px solid #334155; border-radius: 10px; padding: 0.75rem 1rem;">
+            <summary style="cursor: pointer; font-weight: 600; color: #cbd5e1; font-size: 0.9rem; min-height: 44px; display: flex; align-items: center;">
+                📖 OCR Endpoint &amp; API Usage (sendwhatsapp.php)
+            </summary>
+            <div style="margin-top: 0.75rem; font-size: 0.85rem; color: #cbd5e1; line-height: 1.55;">
+                <p style="margin: 0 0 0.5rem 0;">
+                    <strong>How it works:</strong> Incoming images sent to <code>sendwhatsapp.php</code> are queued here for live manual response.
+                    When <strong>Auto Response</strong> is <strong>ON</strong>, the endpoint waits a random duration within the configured window (default <code>5s–30s</code>) and falls back to the automatic OCR solver if unanswered.
+                    When <strong>OFF</strong>, it waits until an operator submits a response here.
+                </p>
+                <p style="margin: 0 0 0.4rem 0;"><strong>Endpoint:</strong> <code>POST sendwhatsapp.php</code> (add <code>?format=text</code> for plain-text output instead of JSON)</p>
+                <p style="margin: 0 0 0.4rem 0;"><strong>Accepted inputs:</strong> <code>multipart/form-data</code> (<code>image</code> or <code>file</code>), JSON <code>{"image": "&lt;base64&gt;"}</code>, or raw binary image body.</p>
+                <pre style="margin: 0.5rem 0 0 0; padding: 0.75rem; background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; overflow-x: auto; font-size: 0.78rem; color: #e2e8f0;">curl -X POST "https://bharatchhatre.com/changedetector/sendwhatsapp.php?format=text" \
+  -F "image=@/path/to/image.png"</pre>
+            </div>
+        </details>
 
         <div class="req-grid" id="requestsGrid">
             <!-- Dynamically populated or rendered items -->
@@ -421,10 +517,56 @@ $autoResponseEnabled = RequestQueue::isAutoResponseEnabled();
             }
         }
 
+        // Save Auto Response Window
+        async function saveAutoWindow() {
+            const minInput = document.getElementById('windowMinInput');
+            const maxInput = document.getElementById('windowMaxInput');
+            const btn = document.getElementById('saveWindowBtn');
+            const summary = document.getElementById('windowSummary');
+            if (!minInput || !maxInput) return;
+
+            const min = parseFloat(minInput.value);
+            const max = parseFloat(maxInput.value);
+            if (isNaN(min) || isNaN(max) || min < 0 || max < min) {
+                alert('Please enter a valid window (0 <= min <= max).');
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch('requests.php?api=set_window', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ min, max })
+                });
+                const data = await res.json();
+                if (data.success && data.auto_response_window) {
+                    minInput.value = data.auto_response_window.min;
+                    maxInput.value = data.auto_response_window.max;
+                    if (summary) {
+                        summary.textContent = `${data.auto_response_window.min}s–${data.auto_response_window.max}s`;
+                    }
+                    if (btn) {
+                        btn.textContent = 'Saved';
+                        setTimeout(() => { btn.textContent = 'Set'; }, 1200);
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to save auto response window:', err);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
         // Poll list every 1.5 seconds to pick up new incoming requests
         async function refreshList() {
             try {
                 const res = await fetch('requests.php?api=list');
+                if (res.status === 401) {
+                    if (window._pollTimer) clearInterval(window._pollTimer);
+                    window.location.href = 'index.php';
+                    return;
+                }
                 const data = await res.json();
                 if (data.success && data.requests) {
                     renderRequests(data.requests);
@@ -440,9 +582,71 @@ $autoResponseEnabled = RequestQueue::isAutoResponseEnabled();
                             }
                         }
                     }
+                    // Sync window if changed remotely
+                    if (data.auto_response_window) {
+                        const minInput = document.getElementById('windowMinInput');
+                        const maxInput = document.getElementById('windowMaxInput');
+                        const summary = document.getElementById('windowSummary');
+                        if (minInput && document.activeElement !== minInput) {
+                            minInput.value = data.auto_response_window.min;
+                        }
+                        if (maxInput && document.activeElement !== maxInput) {
+                            maxInput.value = data.auto_response_window.max;
+                        }
+                        if (summary) {
+                            summary.textContent = `${data.auto_response_window.min}s–${data.auto_response_window.max}s`;
+                        }
+                    }
+                    if (data.analytics) {
+                        renderAnalytics(data.analytics);
+                    }
                 }
             } catch (e) {}
         }
+
+        function renderAnalytics(a) {
+            if (!a) return;
+            const setStat = (id, subId, obj) => {
+                const el = document.getElementById(id);
+                const sub = document.getElementById(subId);
+                if (el) el.textContent = obj.total ?? 0;
+                if (sub) sub.innerHTML = `Manual: <span style="color:#25d366;">${obj.manual ?? 0}</span> &bull; Auto: <span style="color:#f59e0b;">${obj.auto ?? 0}</span>`;
+            };
+            setStat('statHourTotal', 'statHourSub', a.this_hour || {});
+            setStat('statDayTotal', 'statDaySub', a.today || {});
+            setStat('statAllTotal', 'statAllSub', a);
+
+            renderBarChart('hourlyChart', a.hourly_24h || [], true);
+            renderBarChart('dailyChart', a.daily_7d || [], false);
+        }
+
+        function renderBarChart(containerId, buckets, compact) {
+            const el = document.getElementById(containerId);
+            if (!el || !buckets.length) return;
+            const maxVal = Math.max(1, ...buckets.map(b => b.total || 0));
+            el.innerHTML = buckets.map((b, idx) => {
+                const total = b.total || 0;
+                const manual = b.manual || 0;
+                const auto = b.auto || 0;
+                const other = Math.max(0, total - manual - auto);
+                const hPct = Math.round((total / maxVal) * 100);
+                const mPct = total > 0 ? Math.round((manual / total) * 100) : 0;
+                const aPct = total > 0 ? Math.round((auto / total) * 100) : 0;
+                const showLabel = !compact || idx % 6 === 0 || idx === buckets.length - 1;
+                const title = `${b.label}: ${total} total (${manual} manual, ${auto} auto)`;
+                return `<div title="${title}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end;">
+                    <div style="width: 100%; height: ${Math.max(total > 0 ? 6 : 2, Math.round(hPct * 0.78))}%; background: #334155; border-radius: 3px 3px 0 0; overflow: hidden; display: flex; flex-direction: column-reverse;">
+                        ${manual > 0 ? `<div style="height: ${mPct}%; background: #25d366;"></div>` : ''}
+                        ${auto > 0 ? `<div style="height: ${aPct}%; background: #f59e0b;"></div>` : ''}
+                        ${other > 0 ? `<div style="flex: 1; background: #64748b;"></div>` : ''}
+                    </div>
+                    <div style="font-size: 0.6rem; color: #64748b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${showLabel ? b.label : '&nbsp;'}</div>
+                </div>`;
+            }).join('');
+        }
+
+        // Initial chart render
+        renderAnalytics(<?= json_encode($analytics) ?>);
 
         function renderRequests(items) {
             const grid = document.getElementById('requestsGrid');

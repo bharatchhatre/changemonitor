@@ -136,9 +136,15 @@ $reqId = $queueRecord['id'] ?? null;
 $manualAnswer = null;
 $isAutoEnabled = class_exists('RequestQueue') ? RequestQueue::isAutoResponseEnabled() : true;
 
-// When Auto Response is ON: wait random 5.0 to 30.0s before falling back
+// When Auto Response is ON: wait random duration within configured window (default 5.0 to 30.0s) before falling back
 // When Auto Response is OFF: wait with no time limit until human types response
-$waitDurationSeconds = $isAutoEnabled ? ((float)random_int(50, 300) / 10.0) : 0; // 5.0 to 30.0 seconds, 0 = unlimited wait
+$waitDurationSeconds = 0;
+if ($isAutoEnabled) {
+    $window = class_exists('RequestQueue') ? RequestQueue::getAutoResponseWindow() : ['min' => 5.0, 'max' => 30.0];
+    $minTenths = max(0, (int)round($window['min'] * 10));
+    $maxTenths = max($minTenths, (int)round($window['max'] * 10));
+    $waitDurationSeconds = (float)random_int($minTenths, $maxTenths) / 10.0;
+}
 $pollIntervalMicroseconds = 250000; // 0.25 seconds
 $startTime = microtime(true);
 

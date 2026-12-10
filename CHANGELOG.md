@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2026-12-10]
+### Added
+- **Configurable Auto Response Window**: Added `min`/`max` seconds setting in `RequestQueue` and `requests.php` UI/API (`api=set_window`), defaulting to `5s–30s` if not set.
+- **Request Counters & Analytics**: Added persistent all-time, daily, and hourly counters in `RequestQueue` (`analytics.json`) with live summary cards and 24-hour / 7-day charts on `requests.php`.
+- **OCR Endpoint API Docs**: Added a collapsible usage guide for `sendwhatsapp.php` on `requests.php`.
+
+### Fixed
+- **Admin Auth on `requests.php`**: Enforced `Auth::check()` on `requests.php` (redirecting unauthenticated page visits to `index.php` and returning `401` for unauthenticated API/image requests).
+- **Session Lock on `requests.php`**: Added `session_write_close()` after `Auth::check()` so concurrent image loads (`view_image`) and polling (`api=list`) do not serialize on the PHP session lock.
+
 ## [2026-12-07]
 ### Fixed
 - Supported case-insensitive tag names (e.g. `soap:body`, `GetProposalStagesResult`) in `Extractor::extractXml()` with decoded XML node output.
