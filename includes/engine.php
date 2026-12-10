@@ -69,6 +69,9 @@ class Engine {
 
         try {
             $url = $monitor['url'];
+        $isTestMonitor = (($monitor['notify_mode'] ?? 'show_and_send') === 'show_only')
+            || (strpos((string)$url, 'dummy.php?id=') !== false)
+            || (stripos(trim((string)($monitor['name'] ?? '')), '[TEST]') === 0);
         $type = $monitor['type'] ?? 'html_full';
         $selector = $monitor['selector'] ?? '';
         $template = $monitor['browser_template'] ?? 'chrome_mac';
@@ -78,19 +81,42 @@ class Engine {
         $method = $monitor['method'] ?? 'GET';
         $proxy = $monitor['proxy'] ?? '';
 
-        // Perform HTTP Request
-        $fetchResult = Fetcher::request([
-            'url' => $url,
-            'method' => $method,
-            'template' => $template,
-            'custom_headers' => $customHeaders,
-            'cookies' => $cookies,
-            'post_data' => $postData,
-            'proxy' => $proxy,
-            'timeout' => (int)($monitor['timeout'] ?? 25),
-            'follow_redirects' => !empty($monitor['follow_redirects'] ?? true),
-            'simulate_delay' => !empty($monitor['simulate_delay'] ?? false),
-        ]);
+        // Perform HTTP Request (or read local dummy directly to avoid single-threaded localhost deadlock)
+        if (preg_match('/dummy\.php\?id=([a-zA-Z0-9_-]+)/', (string)$url, $dummyMatch)) {
+            $dummyData = Storage::getDummy($dummyMatch[1]);
+            if ($dummyData) {
+                $fetchResult = [
+                    'success' => true,
+                    'http_code' => 200,
+                    'body' => (string)($dummyData['body'] ?? ''),
+                    'headers' => ['content-type' => $dummyData['content_type'] ?? 'application/json'],
+                    'duration_ms' => 1,
+                    'error' => null,
+                ];
+            } else {
+                $fetchResult = [
+                    'success' => false,
+                    'http_code' => 404,
+                    'body' => '',
+                    'headers' => [],
+                    'duration_ms' => 1,
+                    'error' => 'Dummy not found: ' . $dummyMatch[1],
+                ];
+            }
+        } else {
+            $fetchResult = Fetcher::request([
+                'url' => $url,
+                'method' => $method,
+                'template' => $template,
+                'custom_headers' => $customHeaders,
+                'cookies' => $cookies,
+                'post_data' => $postData,
+                'proxy' => $proxy,
+                'timeout' => (int)($monitor['timeout'] ?? 25),
+                'follow_redirects' => !empty($monitor['follow_redirects'] ?? true),
+                'simulate_delay' => !empty($monitor['simulate_delay'] ?? false),
+            ]);
+        }
 
         $httpCode = $fetchResult['http_code'];
         $durationMs = $fetchResult['duration_ms'];
@@ -108,7 +134,9 @@ class Engine {
             Storage::saveMonitor($monitor);
 
             Storage::logHistory($monitorId, 'ERROR', "HTTP $httpCode - $errorMsg");
-            Storage::recordCheckStats($monitorId, false, false, $durationMs, $httpCode);
+            if (!$isTestMonitor) {
+                Storage::recordCheckStats($monitorId, false, false, $durationMs, $httpCode);
+            }
 
             // Send error notification if enabled
             if (!empty($settings['notify_on_error']) && !empty($monitor['notify_on_error'])) {
@@ -149,7 +177,9 @@ class Engine {
             Storage::saveMonitor($monitor);
 
             Storage::logHistory($monitorId, 'EXTRACTION_ERROR', $errorMsg);
-            Storage::recordCheckStats($monitorId, false, false, $durationMs, $httpCode);
+            if (!$isTestMonitor) {
+                Storage::recordCheckStats($monitorId, false, false, $durationMs, $httpCode);
+            }
 
             if (!empty($settings['notify_on_error']) && !empty($monitor['notify_on_error'])) {
                 Notifier::dispatch(
@@ -195,9 +225,14 @@ class Engine {
             $monitor['last_change_at'] = $now;
         }
 
+        $isTestMonitor = (($monitor['notify_mode'] ?? 'show_and_send') === 'show_only')
+            || (strpos((string)$url, 'dummy.php?id=') !== false);
+
         Storage::saveMonitor($monitor);
         $newSnapFile = Storage::saveSnapshot($monitorId, $newSnapshot, ($hasChanged || $isInitial));
-        Storage::recordCheckStats($monitorId, true, $hasChanged, $durationMs, $httpCode);
+        if (!$isTestMonitor) {
+            Storage::recordCheckStats($monitorId, true, $hasChanged, $durationMs, $httpCode);
+        }
 
         // History Logging & Notifications
         if ($isInitial) {
@@ -209,7 +244,7 @@ class Engine {
             $diffData = DiffFormatter::computeContextualDiff($oldSnapshot, $newSnapshot, $type, $threshold);
 
             // Save structured change event
-            $changeEvent = Storage::saveChangeEvent($monitorId, $oldSnapshot, $newSnapshot, $diffData, '', $newSnapFile);
+            $changeEvent = !$isTestMonitor ? Storage::saveChangeEvent($monitorId, $oldSnapshot, $newSnapshot, $diffData, '', $newSnapFile) : ['id' => ''];
 
             Storage::logHistory($monitorId, 'CHANGE_DETECTED', "Change detected. New hash: " . substr($newHash, 0, 10), $diff);
 
@@ -218,20 +253,29 @@ class Engine {
                 $schemeChanges = self::detectSchemeCategoryChanges($oldSnapshot, $newSnapshot, $monitor);
                 if ($schemeChanges !== null && count($schemeChanges) > 0) {
                     foreach ($schemeChanges as $sc) {
-                        $lines = ["Change detected on target: *{$monitor['name']}*"];
+                        $isNew = !empty($sc['is_new']);
+                        $lines = [
+                            $isNew
+                                ? "🆕 Newly Added item on target: *{$monitor['name']}*"
+                                : "Change detected on target: *{$monitor['name']}*"
+                        ];
                         foreach ($sc['fields'] as $fieldName => $fieldVal) {
                             $formatted = is_array($fieldVal) ? implode(', ', $fieldVal) : (string)$fieldVal;
                             $lines[] = "{$fieldName}: {$formatted}";
                         }
-                        $oldVal = is_array($sc['old_value']) ? implode(', ', $sc['old_value']) : (string)($sc['old_value'] ?? 'N/A');
-                        $lines[] = "Previous ({$sc['track_field']}): {$oldVal}";
+                        if ($isNew) {
+                            $lines[] = "Status: 🆕 Newly Added";
+                        } else {
+                            $oldVal = is_array($sc['old_value']) ? implode(', ', $sc['old_value']) : (string)($sc['old_value'] ?? 'N/A');
+                            $lines[] = "Previous ({$sc['track_field']}): {$oldVal}";
+                        }
                         $lines[] = "Checked At: " . date('Y-m-d H:i:s');
                         if (!empty($monitor['notes'])) {
                             $lines[] = "Notes: " . trim($monitor['notes']);
                         }
                         $msg = implode("\n", $lines);
                         $label = $sc['item_key_value'] ?? '';
-                        $subject = "🚨 {$monitor['name']}" . ($label !== '' ? " - {$label}" : '');
+                        $subject = ($isNew ? "🆕 Newly Added: " : "🚨 ") . "{$monitor['name']}" . ($label !== '' ? " - {$label}" : '');
                         if ($showOnly) {
                             Storage::logHistory($monitorId, 'NOTIFY_PREVIEW', "[Show Only] {$subject}\n{$msg}");
                         } else {
@@ -412,6 +456,7 @@ class Engine {
                 }
                 $changes[] = [
                     'item_key_value' => $code,
+                    'is_new' => !array_key_exists($code, $oldByCode),
                     'track_field' => $trackField,
                     'old_value' => $oldVal,
                     'new_value' => $newVal,

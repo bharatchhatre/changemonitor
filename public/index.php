@@ -481,6 +481,8 @@ $trashCount = count($trash);
                                                     title="Run Check Now">⚡</button>
                                                 <button class="btn btn-secondary btn-sm" onclick="viewHistory('<?= $id ?>')"
                                                     title="View History & Snapshots">📜</button>
+                                                <a href="monitor.php?id=<?= urlencode($id) ?>" class="btn btn-secondary btn-sm"
+                                                    title="Open Monitor Page">🔗</a>
                                                 <button class="btn btn-secondary btn-sm"
                                                     onclick='editMonitor(<?= json_encode($m, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'
                                                     title="Edit Monitor">✏️</button>
@@ -608,6 +610,8 @@ $trashCount = count($trash);
                                                     title="Run Check Now">⚡</button>
                                                 <button class="btn btn-secondary btn-sm" onclick="viewHistory('<?= $id ?>')"
                                                     title="View History & Snapshots">📜</button>
+                                                <a href="monitor.php?id=<?= urlencode($id) ?>" class="btn btn-secondary btn-sm"
+                                                    title="Open Monitor Page">🔗</a>
                                                 <button class="btn btn-secondary btn-sm"
                                                     onclick='editMonitor(<?= json_encode($m, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'
                                                     title="Edit Monitor">✏️</button>
@@ -935,8 +939,11 @@ $trashCount = count($trash);
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="dummyBodyInput">Response Body</label>
-                        <textarea id="dummyBodyInput" class="form-control" rows="8" style="font-family: var(--font-mono); font-size: 0.8rem;" placeholder="Paste JSON, HTML, or text response here..."></textarea>
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; flex-wrap: wrap;">
+                            <label class="form-label" for="dummyBodyInput" style="margin: 0;">Response Body</label>
+                            <button type="button" class="btn btn-secondary btn-sm" id="beautifyDummyBtn" style="min-height: 32px; font-size: 0.75rem;">✨ Beautify JSON</button>
+                        </div>
+                        <textarea id="dummyBodyInput" class="form-control" rows="10" style="font-family: var(--font-mono); font-size: 0.8rem;" placeholder="Paste JSON, HTML, or text response here..."></textarea>
                     </div>
                     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                         <button type="button" class="btn btn-primary btn-sm" id="saveDummyBtn" style="min-height: 44px;">💾 Save Dummy</button>
@@ -950,13 +957,6 @@ $trashCount = count($trash);
                 <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
                     <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.65rem;">🎯 Test Monitors (Dummy / Show-Only)</div>
                     <div id="testMonitorsListContainer" style="display: grid; gap: 0.65rem;"></div>
-                </div>
-                <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem; flex-wrap: wrap;">
-                        <div style="font-size: 0.95rem; font-weight: 600;">🔔 Triggered Notifications (Dummy / Test)</div>
-                        <button type="button" class="btn btn-secondary btn-sm" id="refreshDummyNotificationsBtn" style="min-height: 36px;">🔄 Refresh</button>
-                    </div>
-                    <div id="dummyNotificationsContainer" style="display: grid; gap: 0.6rem;"></div>
                 </div>
             </div>
         </div>
@@ -2005,6 +2005,7 @@ $trashCount = count($trash);
                             Content</button>
                         <button type="button" class="btn btn-secondary btn-sm" id="btnHistoryModeChanges">📋 Change Log
                             (<span id="historyChangesCount">0</span>)</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnHistoryModeNotifications">🔔 Notifications</button>
                     </div>
 
                     <!-- Comparison Selectors (Diff Mode) -->
@@ -2073,6 +2074,7 @@ $trashCount = count($trash);
                 </div>
 
                 <!-- Container 3: Monitor Change Events List -->
+                <div id="historyNotificationsContainer" style="max-height: 460px; overflow-y: auto; display: none;"></div>
                 <div id="historyChangesContainer" style="max-height: 460px; overflow-y: auto; display: none;">
                     <table class="data-table">
                         <thead>

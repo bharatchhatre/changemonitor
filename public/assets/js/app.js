@@ -294,54 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Network error loading dummies</div>`;
         }
         renderTestMonitorsInDummyTab();
-        loadDummyNotifications();
     }
-
-    async function loadDummyNotifications() {
-        const container = document.getElementById('dummyNotificationsContainer');
-        if (!container) return;
-        try {
-            const res = await fetch('api.php?action=get_logs&limit=100');
-            const data = await res.json();
-            if (!data.success || !Array.isArray(data.logs)) {
-                container.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">Could not load notification logs.</div>`;
-                return;
-            }
-            const all = window.allMonitorsList || {};
-            const testIds = new Set(
-                Object.entries(all)
-                    .filter(([, m]) => m && (m.notify_mode === 'show_only' || String(m.url || '').includes('dummy.php?id=') || String(m.name || '').trim().toUpperCase().startsWith('[TEST]')))
-                    .map(([id]) => id)
-            );
-            const items = data.logs.filter(l => {
-                const cat = String(l.category || '');
-                const monId = l.context?.monitor_id || l.context?.id || '';
-                const isPreview = cat === 'NOTIFY_PREVIEW' || String(l.message || '').includes('[Show Only]');
-                return isPreview || (testIds.has(monId) && (cat === 'CHANGE_DETECTED' || cat === 'NOTIFY_PREVIEW'));
-            });
-            if (items.length === 0) {
-                container.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">No test notifications triggered yet. Edit a dummy response and click "▶ Run Check" on its test monitor.</div>`;
-                return;
-            }
-            container.innerHTML = items.slice(0, 30).map(l => {
-                const monId = l.context?.monitor_id || l.context?.id || '';
-                const monName = (monId && all[monId]?.name) ? all[monId].name : monId;
-                return `
-                    <div style="border: 1px solid var(--border-color); border-radius: 8px; padding: 0.7rem; background: var(--bg-code, #0b1329);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
-                            <span style="font-size: 0.8rem; font-weight: 600;">${escapeHtml(monName || l.category || 'NOTIFY_PREVIEW')}</span>
-                            <span style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(l.timestamp || '')}</span>
-                        </div>
-                        <pre style="margin: 0; font-size: 0.78rem; white-space: pre-wrap; word-break: break-word; color: #e2e8f0;">${escapeHtml(l.message || '')}</pre>
-                    </div>
-                `;
-            }).join('');
-        } catch (e) {
-            container.innerHTML = `<div style="color: var(--danger); font-size: 0.85rem;">Network error loading notifications.</div>`;
-        }
-    }
-
-    document.getElementById('refreshDummyNotificationsBtn')?.addEventListener('click', loadDummyNotifications);
 
     function renderTestMonitorsInDummyTab() {
         const tc = document.getElementById('testMonitorsListContainer');
@@ -365,6 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
                     <button type="button" class="btn btn-primary btn-sm" onclick="runCheck('${escapeHtml(id)}', this)" style="min-height: 44px;">▶ Run Check</button>
+                    <a href="monitor.php?id=${encodeURIComponent(id)}" class="btn btn-secondary btn-sm" style="min-height: 44px; display: inline-flex; align-items: center;">🔗 Open</a>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="viewHistory('${escapeHtml(id)}')" style="min-height: 44px;">📜 History</button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="editMonitor(window.allMonitorsList['${escapeHtml(id)}'])" style="min-height: 44px;">✏️ Edit</button>
                     <button type="button" class="btn btn-danger btn-sm" onclick="deleteMonitor('${escapeHtml(id)}', '${escapeHtml(m.name || id)}')" style="min-height: 44px;">🗑️</button>
@@ -379,7 +333,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('dummyEditId').value = d.id;
         document.getElementById('dummyNameInput').value = d.name || '';
         document.getElementById('dummyContentTypeInput').value = d.content_type || 'application/json';
-        document.getElementById('dummyBodyInput').value = d.body || '';
+        let body = d.body || '';
+        try {
+            if (body.trim()) body = JSON.stringify(JSON.parse(body), null, 2);
+        } catch (e) { }
+        document.getElementById('dummyBodyInput').value = body;
         document.getElementById('dummyEditorCard').style.display = 'block';
     };
 
@@ -423,23 +381,39 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('dummyEditorCard').style.display = 'none';
     });
 
+    document.getElementById('beautifyDummyBtn')?.addEventListener('click', () => {
+        const el = document.getElementById('dummyBodyInput');
+        if (!el || !el.value.trim()) return;
+        try {
+            el.value = JSON.stringify(JSON.parse(el.value), null, 2);
+        } catch (e) {
+            alert('Response Body is not valid JSON.');
+        }
+    });
+
     document.getElementById('saveDummyBtn')?.addEventListener('click', async () => {
+        const saveBtn = document.getElementById('saveDummyBtn');
         const id = document.getElementById('dummyEditId').value;
         const name = document.getElementById('dummyNameInput').value.trim();
         const content_type = document.getElementById('dummyContentTypeInput').value;
         const body = document.getElementById('dummyBodyInput').value;
         if (!name) { alert('Dummy Name is required'); return; }
-        const res = await fetch('api.php?action=save_dummy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-            body: JSON.stringify({ id, name, content_type, body })
-        });
-        const data = await res.json();
-        if (data.success) {
-            document.getElementById('dummyEditorCard').style.display = 'none';
-            loadDummies();
-        } else {
-            alert(data.error || 'Failed to save dummy');
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+        try {
+            const res = await fetch('api.php?action=save_dummy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                body: JSON.stringify({ id, name, content_type, body })
+            });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('dummyEditorCard').style.display = 'none';
+                await loadDummies();
+            } else {
+                alert(data.error || 'Failed to save dummy');
+            }
+        } finally {
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Save Dummy'; }
         }
     });
 
@@ -670,54 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Network error loading dummies</div>`;
         }
         renderTestMonitorsInDummyTab();
-        loadDummyNotifications();
     }
-
-    async function loadDummyNotifications() {
-        const container = document.getElementById('dummyNotificationsContainer');
-        if (!container) return;
-        try {
-            const res = await fetch('api.php?action=get_logs&limit=100');
-            const data = await res.json();
-            if (!data.success || !Array.isArray(data.logs)) {
-                container.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">Could not load notification logs.</div>`;
-                return;
-            }
-            const all = window.allMonitorsList || {};
-            const testIds = new Set(
-                Object.entries(all)
-                    .filter(([, m]) => m && (m.notify_mode === 'show_only' || String(m.url || '').includes('dummy.php?id=') || String(m.name || '').trim().toUpperCase().startsWith('[TEST]')))
-                    .map(([id]) => id)
-            );
-            const items = data.logs.filter(l => {
-                const cat = String(l.category || '');
-                const monId = l.context?.monitor_id || l.context?.id || '';
-                const isPreview = cat === 'NOTIFY_PREVIEW' || String(l.message || '').includes('[Show Only]');
-                return isPreview || (testIds.has(monId) && (cat === 'CHANGE_DETECTED' || cat === 'NOTIFY_PREVIEW'));
-            });
-            if (items.length === 0) {
-                container.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">No test notifications triggered yet. Edit a dummy response and click "▶ Run Check" on its test monitor.</div>`;
-                return;
-            }
-            container.innerHTML = items.slice(0, 30).map(l => {
-                const monId = l.context?.monitor_id || l.context?.id || '';
-                const monName = (monId && all[monId]?.name) ? all[monId].name : monId;
-                return `
-                    <div style="border: 1px solid var(--border-color); border-radius: 8px; padding: 0.7rem; background: var(--bg-code, #0b1329);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
-                            <span style="font-size: 0.8rem; font-weight: 600;">${escapeHtml(monName || l.category || 'NOTIFY_PREVIEW')}</span>
-                            <span style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(l.timestamp || '')}</span>
-                        </div>
-                        <pre style="margin: 0; font-size: 0.78rem; white-space: pre-wrap; word-break: break-word; color: #e2e8f0;">${escapeHtml(l.message || '')}</pre>
-                    </div>
-                `;
-            }).join('');
-        } catch (e) {
-            container.innerHTML = `<div style="color: var(--danger); font-size: 0.85rem;">Network error loading notifications.</div>`;
-        }
-    }
-
-    document.getElementById('refreshDummyNotificationsBtn')?.addEventListener('click', loadDummyNotifications);
 
     function renderTestMonitorsInDummyTab() {
         const tc = document.getElementById('testMonitorsListContainer');
@@ -741,6 +668,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
                     <button type="button" class="btn btn-primary btn-sm" onclick="runCheck('${escapeHtml(id)}', this)" style="min-height: 44px;">▶ Run Check</button>
+                    <a href="monitor.php?id=${encodeURIComponent(id)}" class="btn btn-secondary btn-sm" style="min-height: 44px; display: inline-flex; align-items: center;">🔗 Open</a>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="viewHistory('${escapeHtml(id)}')" style="min-height: 44px;">📜 History</button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="editMonitor(window.allMonitorsList['${escapeHtml(id)}'])" style="min-height: 44px;">✏️ Edit</button>
                     <button type="button" class="btn btn-danger btn-sm" onclick="deleteMonitor('${escapeHtml(id)}', '${escapeHtml(m.name || id)}')" style="min-height: 44px;">🗑️</button>
@@ -755,7 +683,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('dummyEditId').value = d.id;
         document.getElementById('dummyNameInput').value = d.name || '';
         document.getElementById('dummyContentTypeInput').value = d.content_type || 'application/json';
-        document.getElementById('dummyBodyInput').value = d.body || '';
+        let body = d.body || '';
+        try {
+            if (body.trim()) body = JSON.stringify(JSON.parse(body), null, 2);
+        } catch (e) { }
+        document.getElementById('dummyBodyInput').value = body;
         document.getElementById('dummyEditorCard').style.display = 'block';
     };
 
@@ -799,23 +731,39 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('dummyEditorCard').style.display = 'none';
     });
 
+    document.getElementById('beautifyDummyBtn')?.addEventListener('click', () => {
+        const el = document.getElementById('dummyBodyInput');
+        if (!el || !el.value.trim()) return;
+        try {
+            el.value = JSON.stringify(JSON.parse(el.value), null, 2);
+        } catch (e) {
+            alert('Response Body is not valid JSON.');
+        }
+    });
+
     document.getElementById('saveDummyBtn')?.addEventListener('click', async () => {
+        const saveBtn = document.getElementById('saveDummyBtn');
         const id = document.getElementById('dummyEditId').value;
         const name = document.getElementById('dummyNameInput').value.trim();
         const content_type = document.getElementById('dummyContentTypeInput').value;
         const body = document.getElementById('dummyBodyInput').value;
         if (!name) { alert('Dummy Name is required'); return; }
-        const res = await fetch('api.php?action=save_dummy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-            body: JSON.stringify({ id, name, content_type, body })
-        });
-        const data = await res.json();
-        if (data.success) {
-            document.getElementById('dummyEditorCard').style.display = 'none';
-            loadDummies();
-        } else {
-            alert(data.error || 'Failed to save dummy');
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; }
+        try {
+            const res = await fetch('api.php?action=save_dummy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                body: JSON.stringify({ id, name, content_type, body })
+            });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('dummyEditorCard').style.display = 'none';
+                await loadDummies();
+            } else {
+                alert(data.error || 'Failed to save dummy');
+            }
+        } finally {
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Save Dummy'; }
         }
     });
 
@@ -2739,15 +2687,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const diffBtn = document.getElementById('btnHistoryModeDiff');
         const rawBtn = document.getElementById('btnHistoryModeRaw');
         const changesBtn = document.getElementById('btnHistoryModeChanges');
+        const notifBtn = document.getElementById('btnHistoryModeNotifications');
         const diffControls = document.getElementById('historyDiffControls');
         const rawControls = document.getElementById('historyRawControls');
         const diffView = document.getElementById('historyDiffViewContainer');
         const rawView = document.getElementById('historySnapshot');
         const changesView = document.getElementById('historyChangesContainer');
+        const notifView = document.getElementById('historyNotificationsContainer');
 
         if (diffBtn) diffBtn.className = mode === 'diff' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
         if (rawBtn) rawBtn.className = mode === 'raw' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
         if (changesBtn) changesBtn.className = mode === 'changes' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+        if (notifBtn) notifBtn.className = mode === 'notifications' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
 
         if (diffControls) diffControls.style.display = mode === 'diff' ? 'flex' : 'none';
         if (rawControls) rawControls.style.display = mode === 'raw' ? 'flex' : 'none';
@@ -2755,11 +2706,69 @@ document.addEventListener('DOMContentLoaded', () => {
         if (diffView) diffView.style.display = mode === 'diff' ? 'block' : 'none';
         if (rawView) rawView.style.display = mode === 'raw' ? 'block' : 'none';
         if (changesView) changesView.style.display = mode === 'changes' ? 'block' : 'none';
+        if (notifView) notifView.style.display = mode === 'notifications' ? 'block' : 'none';
+
+        if (mode === 'notifications') loadHistoryNotifications();
     }
+
+    async function loadHistoryNotifications() {
+        const container = document.getElementById('historyNotificationsContainer');
+        if (!container || !currentHistoryMonitorId) return;
+        container.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 1.5rem;">Loading triggered notifications...</div>';
+        try {
+            const res = await fetch(`api.php?action=download_history_log&id=${encodeURIComponent(currentHistoryMonitorId)}`);
+            const text = await res.text();
+            const entries = text.split(/(?=^\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})/m).filter(e => e.includes('[NOTIFY_PREVIEW]') || e.includes('[CHANGE_DETECTED]')).reverse();
+            if (entries.length === 0) {
+                container.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 2rem;">No triggered notifications recorded in history.log yet.</div>';
+                return;
+            }
+            const groups = {};
+            entries.slice(0, 100).forEach(entry => {
+                const m = entry.match(/^\[?(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})/);
+                const ts = m ? m[1].replace('T', ' ') : 'Unknown Time';
+                if (!groups[ts]) groups[ts] = [];
+                groups[ts].push(entry.trim());
+            });
+            const headerHtml = `
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 0.65rem;">
+                    <button type="button" class="btn btn-danger btn-sm" onclick="clearHistoryNotifications('${escapeHtml(currentHistoryMonitorId)}')" style="min-height: 36px;">🗑️ Clear Notifications</button>
+                </div>
+            `;
+            container.innerHTML = headerHtml + `<div style="display: grid; gap: 0.75rem;">` + Object.entries(groups).map(([ts, items], gIdx) => `
+                <details ${gIdx === 0 ? 'open' : ''} style="border: 1px solid var(--border-color); border-radius: 10px; padding: 0.75rem; background: rgba(15, 23, 42, 0.35);">
+                    <summary style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 0.85rem; font-weight: 600; list-style: none;">
+                        <span>📅 ${escapeHtml(ts)}</span>
+                        <span class="badge badge-changed">🔔 ${items.length} notification${items.length > 1 ? 's' : ''}</span>
+                    </summary>
+                    <div style="display: grid; gap: 0.45rem; margin-top: 0.6rem;">
+                        ${items.map(item => `
+                            <div style="border: 1px solid var(--border-color); border-radius: 6px; padding: 0.6rem; background: var(--bg-code, #0b1329);">
+                                <pre style="margin: 0; font-size: 0.78rem; white-space: pre-wrap; word-break: break-word; color: #e2e8f0;">${escapeHtml(item)}</pre>
+                            </div>
+                        `).join('')}
+                    </div>
+                </details>
+            `).join('') + `</div>`;
+        } catch (e) {
+            container.innerHTML = '<div style="color: var(--danger); text-align: center; padding: 1.5rem;">Failed to load notifications log.</div>';
+        }
+    }
+
+    window.clearHistoryNotifications = async function (id) {
+        if (!id || !confirm('Clear all dummy/preview notifications for this monitor?')) return;
+        await fetch('api.php?action=clear_history_notifications', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+            body: JSON.stringify({ id })
+        });
+        loadHistoryNotifications();
+    };
 
     document.getElementById('btnHistoryModeDiff')?.addEventListener('click', () => setHistoryViewMode('diff'));
     document.getElementById('btnHistoryModeRaw')?.addEventListener('click', () => setHistoryViewMode('raw'));
     document.getElementById('btnHistoryModeChanges')?.addEventListener('click', () => setHistoryViewMode('changes'));
+    document.getElementById('btnHistoryModeNotifications')?.addEventListener('click', () => setHistoryViewMode('notifications'));
 
     async function loadHistoryDiff() {
         if (!currentHistoryMonitorId) return;

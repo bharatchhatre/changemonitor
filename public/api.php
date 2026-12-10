@@ -129,6 +129,21 @@ try {
             echo json_encode(['success' => Storage::deleteDummy($dId)]);
             break;
 
+        case 'clear_history_notifications':
+            $mId = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($input['id'] ?? ''));
+            if ($mId === '') {
+                throw new \InvalidArgumentException('Monitor ID is required');
+            }
+            $logFile = CM_HISTORY_DIR . '/' . $mId . '/history.log';
+            if (file_exists($logFile)) {
+                $raw = (string)file_get_contents($logFile);
+                $entries = preg_split('/(?=^\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})/m', $raw) ?: [];
+                $kept = array_filter($entries, fn($e) => trim($e) !== '' && strpos($e, '[NOTIFY_PREVIEW]') === false && strpos($e, '[CHANGE_DETECTED]') === false);
+                file_put_contents($logFile, implode('', $kept), LOCK_EX);
+            }
+            echo json_encode(['success' => true]);
+            break;
+
         case 'save_monitor':
             $name = trim($input['name'] ?? '');
             $url = trim($input['url'] ?? '');
