@@ -103,6 +103,32 @@ try {
             break;
 
         // --- Save / Create Monitor ---
+        case 'list_dummies':
+            echo json_encode(['success' => true, 'dummies' => array_values(Storage::getDummies())]);
+            break;
+
+        case 'save_dummy':
+            $dName = trim($input['name'] ?? '');
+            if ($dName === '') {
+                throw new \InvalidArgumentException('Dummy name is required');
+            }
+            $dId = Storage::saveDummy([
+                'id' => $input['id'] ?? '',
+                'name' => $dName,
+                'content_type' => $input['content_type'] ?? 'application/json',
+                'body' => $input['body'] ?? '',
+            ]);
+            echo json_encode(['success' => true, 'id' => $dId, 'dummy' => Storage::getDummy($dId)]);
+            break;
+
+        case 'delete_dummy':
+            $dId = trim($input['id'] ?? '');
+            if ($dId === '') {
+                throw new \InvalidArgumentException('Dummy ID is required');
+            }
+            echo json_encode(['success' => Storage::deleteDummy($dId)]);
+            break;
+
         case 'save_monitor':
             $name = trim($input['name'] ?? '');
             $url = trim($input['url'] ?? '');
@@ -140,6 +166,7 @@ try {
                 'notify_on_change' => !empty($input['notify_on_change']),
                 'notify_on_error' => !empty($input['notify_on_error']),
                 'notify_whatsapp' => !empty($input['notify_whatsapp']),
+                'notify_mode' => (($input['notify_mode'] ?? 'show_and_send') === 'show_only') ? 'show_only' : 'show_and_send',
                 'notes' => trim($input['notes'] ?? ''),
                 'status' => $input['status'] ?? 'active',
             ];

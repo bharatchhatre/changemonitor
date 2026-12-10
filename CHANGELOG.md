@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-10]
 ### Added
+- **Dummy Response Data & Show-Only Notification Mode**: Added `🧪 Dummy Data` tab (`index.php`, `app.js`, `api.php`, `storage.php`, `dummy.php`) to create/edit/delete mock responses and launch test monitors, plus `Save as Dummy Set` and `Notification Delivery Mode` (`Show & Send` vs `Show Only (Test / Dry Run)`) in `engine.php`.
 - **Collapsible Per-Item JSON List Tracking UI**: Added enable/disable toggle (default disabled), `🎯 Pick from Live JSON` auto-detector, and a side-by-side live notification preview in `index.php`, `app.js`, `api.php`, and `engine.php`.
 - **System Logs Pagination**: Added client-side pagination (`20` / `50` / `100` / `All` per page, `← Prev`, `Page X of Y`, `Next →`) to Server Error & System Logs in `index.php` and `app.js`.
 - **System Logs Detail Modal**: Made log rows in Server Error & System Logs clickable to open a detail modal showing the full message, formatted context payload, and resolved monitor details (name, URL, group, mode, status, last error).

@@ -214,6 +214,7 @@ class Engine {
             Storage::logHistory($monitorId, 'CHANGE_DETECTED', "Change detected. New hash: " . substr($newHash, 0, 10), $diff);
 
             if (!empty($settings['notify_on_change']) && !empty($monitor['notify_on_change'] ?? true)) {
+                $showOnly = (($monitor['notify_mode'] ?? 'show_and_send') === 'show_only');
                 $schemeChanges = self::detectSchemeCategoryChanges($oldSnapshot, $newSnapshot, $monitor);
                 if ($schemeChanges !== null && count($schemeChanges) > 0) {
                     foreach ($schemeChanges as $sc) {
@@ -230,8 +231,38 @@ class Engine {
                         }
                         $msg = implode("\n", $lines);
                         $label = $sc['item_key_value'] ?? '';
+                        $subject = "🚨 {$monitor['name']}" . ($label !== '' ? " - {$label}" : '');
+                        if ($showOnly) {
+                            Storage::logHistory($monitorId, 'NOTIFY_PREVIEW', "[Show Only] {$subject}\n{$msg}");
+                        } else {
+                            Notifier::dispatch(
+                                $subject,
+                                $msg,
+                                [
+                                    'url' => $url,
+                                    'diff' => $diff,
+                                    'old_snapshot' => $oldSnapshot,
+                                    'new_snapshot' => $newSnapshot,
+                                    'diff_data' => $diffData,
+                                    'type' => $type,
+                                    'monitor' => $monitor,
+                                    'change_id' => $changeEvent['id'] ?? '',
+                                    'monitor_id' => $monitorId,
+                                ]
+                            );
+                        }
+                    }
+                } else {
+                    $msg = "Change detected on target: *{$monitor['name']}*\nChecked At: " . date('Y-m-d H:i:s') . "\nExtraction Mode: {$type}";
+                    if (!empty($monitor['notes'])) {
+                        $msg .= "\nNotes: " . trim($monitor['notes']);
+                    }
+                    $subject = "🚨 Change Detected: {$monitor['name']}";
+                    if ($showOnly) {
+                        Storage::logHistory($monitorId, 'NOTIFY_PREVIEW', "[Show Only] {$subject}\n{$msg}");
+                    } else {
                         Notifier::dispatch(
-                            "🚨 {$monitor['name']}" . ($label !== '' ? " - {$label}" : ''),
+                            $subject,
                             $msg,
                             [
                                 'url' => $url,
@@ -246,26 +277,6 @@ class Engine {
                             ]
                         );
                     }
-                } else {
-                    $msg = "Change detected on target: *{$monitor['name']}*\nChecked At: " . date('Y-m-d H:i:s') . "\nExtraction Mode: {$type}";
-                    if (!empty($monitor['notes'])) {
-                        $msg .= "\nNotes: " . trim($monitor['notes']);
-                    }
-                    Notifier::dispatch(
-                        "🚨 Change Detected: {$monitor['name']}",
-                        $msg,
-                        [
-                            'url' => $url,
-                            'diff' => $diff,
-                            'old_snapshot' => $oldSnapshot,
-                            'new_snapshot' => $newSnapshot,
-                            'diff_data' => $diffData,
-                            'type' => $type,
-                            'monitor' => $monitor,
-                            'change_id' => $changeEvent['id'] ?? '',
-                            'monitor_id' => $monitorId,
-                        ]
-                    );
                 }
             }
         } else {

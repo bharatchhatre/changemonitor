@@ -184,6 +184,7 @@ $trashCount = count($trash);
             <button class="tab-btn active" data-tab="tab-monitors">🎯 Monitors (<?= count($monitors) ?>)</button>
             <button class="tab-btn" data-tab="tab-analytics">📊 Analytics</button>
             <button class="tab-btn" data-tab="tab-logs">📋 Error & System Logs</button>
+            <button class="tab-btn" data-tab="tab-dummies">🧪 Dummy Data</button>
             <button class="tab-btn" data-tab="tab-templates">🛡️ Request Profiles</button>
             <button class="tab-btn" data-tab="tab-settings">⚙️ Settings & Notifications</button>
         </nav>
@@ -899,6 +900,50 @@ $trashCount = count($trash);
             </div>
         </div>
 
+        <!-- TAB 2.5: Dummy Response Data -->
+        <div class="tab-pane" id="tab-dummies" style="display: none;">
+            <div class="panel">
+                <div class="panel-header" style="flex-wrap: wrap; gap: 0.75rem;">
+                    <div>
+                        <div class="panel-title">🧪 Dummy Response Data (Test Sets)</div>
+                        <span style="font-size: 0.85rem; color: var(--text-muted);">Create/edit mock JSON/HTML responses and attach test monitors to them</span>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="addDummyBtn" style="min-height: 44px;">+ New Dummy Response</button>
+                </div>
+
+                <div id="dummyEditorCard" style="display: none; margin-bottom: 1.25rem; padding: 1rem; border: 1px solid var(--border-color); border-radius: 10px; background: rgba(15, 23, 42, 0.45);">
+                    <input type="hidden" id="dummyEditId" value="">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <div>
+                            <label class="form-label" for="dummyNameInput">Dummy Name</label>
+                            <input type="text" id="dummyNameInput" class="form-control" placeholder="e.g. Mhada FCFS Test">
+                        </div>
+                        <div>
+                            <label class="form-label" for="dummyContentTypeInput">Content-Type</label>
+                            <select id="dummyContentTypeInput" class="form-control">
+                                <option value="application/json">application/json</option>
+                                <option value="text/html">text/html</option>
+                                <option value="text/plain">text/plain</option>
+                                <option value="application/xml">application/xml</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="dummyBodyInput">Response Body</label>
+                        <textarea id="dummyBodyInput" class="form-control" rows="8" style="font-family: var(--font-mono); font-size: 0.8rem;" placeholder="Paste JSON, HTML, or text response here..."></textarea>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-primary btn-sm" id="saveDummyBtn" style="min-height: 44px;">💾 Save Dummy</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="cancelDummyBtn" style="min-height: 44px;">Cancel</button>
+                    </div>
+                </div>
+
+                <div id="dummiesListContainer" style="display: grid; gap: 0.75rem;">
+                    <div style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading dummy sets...</div>
+                </div>
+            </div>
+        </div>
+
         <!-- TAB 3: Request Profiles & Templates -->
         <div class="tab-pane" id="tab-templates" style="display: none;">
             <div class="panel">
@@ -1414,6 +1459,23 @@ $trashCount = count($trash);
                         </label>
                         <label class="checkbox-label">
                             <input type="checkbox" id="monitorNotifyWhatsapp">
+                            WhatsApp
+                        </label>
+                        </div>
+                        <div class="form-group" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; align-items: end; margin-top: 0.75rem;">
+                            <div>
+                                <label class="form-label" for="monitorNotifyMode">Notification Delivery Mode</label>
+                                <select id="monitorNotifyMode" class="form-control">
+                                    <option value="show_and_send">Show &amp; Send Notifications</option>
+                                    <option value="show_only">Show Only (Test / Dry Run — Do Not Send)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button type="button" class="btn btn-secondary btn-sm" id="btnSaveAsDummy" style="min-height: 44px; width: 100%;" title="Save latest Test Fetch response (or sample) as a Dummy Set">
+                                    🧪 Save as Dummy Set
+                                </button>
+                            </div>
+                        </div>
                             💬 Send WhatsApp on Change
                         </label>
                     </div>

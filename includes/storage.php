@@ -1369,5 +1369,47 @@ class Storage {
 
         return true;
     }
+
+    public static function getDummies(): array {
+        self::init();
+        $file = DATA_DIR . '/dummies.json';
+        if (!file_exists($file)) {
+            return [];
+        }
+        $data = json_decode((string)file_get_contents($file), true);
+        return is_array($data) ? $data : [];
+    }
+
+    public static function getDummy(string $id): ?array {
+        $dummies = self::getDummies();
+        return $dummies[$id] ?? null;
+    }
+
+    public static function saveDummy(array $dummy): string {
+        $dummies = self::getDummies();
+        $id = !empty($dummy['id']) ? preg_replace('/[^a-zA-Z0-9_-]/', '', (string)$dummy['id']) : ('dummy_' . bin2hex(random_bytes(4)));
+        $now = date('Y-m-d H:i:s');
+        $existing = $dummies[$id] ?? [];
+        $dummies[$id] = [
+            'id' => $id,
+            'name' => trim((string)($dummy['name'] ?? 'Untitled Dummy')) ?: 'Untitled Dummy',
+            'content_type' => trim((string)($dummy['content_type'] ?? 'application/json')) ?: 'application/json',
+            'body' => (string)($dummy['body'] ?? ''),
+            'created_at' => $existing['created_at'] ?? $now,
+            'updated_at' => $now,
+        ];
+        file_put_contents(DATA_DIR . '/dummies.json', json_encode($dummies, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        return $id;
+    }
+
+    public static function deleteDummy(string $id): bool {
+        $dummies = self::getDummies();
+        if (!isset($dummies[$id])) {
+            return false;
+        }
+        unset($dummies[$id]);
+        file_put_contents(DATA_DIR . '/dummies.json', json_encode($dummies, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        return true;
+    }
 }
 

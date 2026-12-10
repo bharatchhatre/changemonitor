@@ -248,6 +248,143 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const monitorsSearchInput = document.getElementById('monitorsSearchInput');
+    // ==========================================
+    // --- DUMMY RESPONSE DATA TAB ---
+    // ==========================================
+    async function loadDummies() {
+        const container = document.getElementById('dummiesListContainer');
+        if (!container) return;
+        try {
+            const res = await fetch('api.php?action=list_dummies');
+            const data = await res.json();
+            if (!data.success) {
+                container.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Failed to load dummies</div>`;
+                return;
+            }
+            const dummies = data.dummies || [];
+            window._cachedDummies = dummies;
+            if (dummies.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 2rem;">No dummy response sets yet. Click "+ New Dummy Response" to create one.</div>`;
+                return;
+            }
+            const baseUrl = window.location.href.replace(/\/[^\/]*(\?.*)?$/, '/');
+            container.innerHTML = dummies.map(d => {
+                const dummyUrl = `${baseUrl}dummy.php?id=${encodeURIComponent(d.id)}`;
+                return `
+                    <div style="border: 1px solid var(--border-color); border-radius: 10px; padding: 0.85rem; background: rgba(15, 23, 42, 0.35); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+                        <div style="min-width: 220px; flex: 1;">
+                            <div style="font-weight: 600; font-size: 0.95rem;">${escapeHtml(d.name)} <span class="badge badge-type">${escapeHtml(d.content_type || 'application/json')}</span></div>
+                            <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; word-break: break-all;">
+                                URL: <a href="${escapeHtml(dummyUrl)}" target="_blank" rel="noopener" style="color: var(--primary);">${escapeHtml(dummyUrl)}</a>
+                            </div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Updated: ${escapeHtml(d.updated_at || '-')} &nbsp;|&nbsp; Size: ${(d.body || '').length} chars</div>
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="createMonitorFromDummy('${escapeHtml(d.id)}')" style="min-height: 44px;">🎯 Create Test Monitor</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="editDummy('${escapeHtml(d.id)}')" style="min-height: 44px;">✏️ Edit</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deleteDummy('${escapeHtml(d.id)}')" style="min-height: 44px;">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (e) {
+            container.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Network error loading dummies</div>`;
+        }
+    }
+
+    window.editDummy = function (id) {
+        const d = (window._cachedDummies || []).find(x => x.id === id);
+        if (!d) return;
+        document.getElementById('dummyEditId').value = d.id;
+        document.getElementById('dummyNameInput').value = d.name || '';
+        document.getElementById('dummyContentTypeInput').value = d.content_type || 'application/json';
+        document.getElementById('dummyBodyInput').value = d.body || '';
+        document.getElementById('dummyEditorCard').style.display = 'block';
+    };
+
+    window.deleteDummy = async function (id) {
+        if (!confirm('Delete this dummy response set?')) return;
+        await fetch('api.php?action=delete_dummy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id })
+        });
+        loadDummies();
+    };
+
+    window.createMonitorFromDummy = function (id) {
+        const d = (window._cachedDummies || []).find(x => x.id === id);
+        if (!d) return;
+        const baseUrl = window.location.href.replace(/\/[^\/]*(\?.*)?$/, '/');
+        const dummyUrl = `${baseUrl}dummy.php?id=${encodeURIComponent(d.id)}`;
+        document.getElementById('addMonitorBtn')?.click();
+        setTimeout(() => {
+            const nameEl = document.getElementById('monitorName');
+            const urlEl = document.getElementById('monitorUrl');
+            const typeEl = document.getElementById('monitorType');
+            const modeEl = document.getElementById('monitorNotifyMode');
+            if (nameEl) nameEl.value = `[TEST] ${d.name}`;
+            if (urlEl) urlEl.value = dummyUrl;
+            if (typeEl && (d.content_type || '').includes('json')) typeEl.value = 'json';
+            if (modeEl) modeEl.value = 'show_only';
+        }, 50);
+    };
+
+    document.getElementById('addDummyBtn')?.addEventListener('click', () => {
+        document.getElementById('dummyEditId').value = '';
+        document.getElementById('dummyNameInput').value = '';
+        document.getElementById('dummyContentTypeInput').value = 'application/json';
+        document.getElementById('dummyBodyInput').value = '';
+        document.getElementById('dummyEditorCard').style.display = 'block';
+    });
+
+    document.getElementById('cancelDummyBtn')?.addEventListener('click', () => {
+        document.getElementById('dummyEditorCard').style.display = 'none';
+    });
+
+    document.getElementById('saveDummyBtn')?.addEventListener('click', async () => {
+        const id = document.getElementById('dummyEditId').value;
+        const name = document.getElementById('dummyNameInput').value.trim();
+        const content_type = document.getElementById('dummyContentTypeInput').value;
+        const body = document.getElementById('dummyBodyInput').value;
+        if (!name) { alert('Dummy Name is required'); return; }
+        const res = await fetch('api.php?action=save_dummy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, name, content_type, body })
+        });
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById('dummyEditorCard').style.display = 'none';
+            loadDummies();
+        } else {
+            alert(data.error || 'Failed to save dummy');
+        }
+    });
+
+    document.getElementById('btnSaveAsDummy')?.addEventListener('click', async () => {
+        const name = (document.getElementById('monitorName')?.value || '').trim() || 'Monitor Dummy';
+        const body = (typeof latestFetchedRawBody === 'string' && latestFetchedRawBody.trim())
+            ? latestFetchedRawBody
+            : '{"status":"SUCCESS","schemeList":[]}';
+        const res = await fetch('api.php?action=save_dummy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: `${name} (Dummy)`, content_type: 'application/json', body })
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert(`Saved as Dummy Set! ID: ${data.id}\nOpen the 🧪 Dummy Data tab to edit it or create a test monitor.`);
+            loadDummies();
+        } else {
+            alert(data.error || 'Failed to save dummy set');
+        }
+    });
+
+    document.querySelectorAll('[data-tab="tab-dummies"]').forEach(btn => {
+        btn.addEventListener('click', loadDummies);
+    });
+
     if (monitorsSearchInput) {
         monitorsSearchInput.addEventListener('input', (e) => {
             monitorsSearchQuery = (e.target.value || '').trim().toLowerCase();
@@ -407,7 +544,144 @@ document.addEventListener('DOMContentLoaded', () => {
                     run: () => {
                         activateTab('tab-monitors');
                         activateSubtab(m.active === false ? 'subtab-inactive' : 'subtab-active');
-                        if (monitorsSearchInput) {
+                        // ==========================================
+    // --- DUMMY RESPONSE DATA TAB ---
+    // ==========================================
+    async function loadDummies() {
+        const container = document.getElementById('dummiesListContainer');
+        if (!container) return;
+        try {
+            const res = await fetch('api.php?action=list_dummies');
+            const data = await res.json();
+            if (!data.success) {
+                container.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Failed to load dummies</div>`;
+                return;
+            }
+            const dummies = data.dummies || [];
+            window._cachedDummies = dummies;
+            if (dummies.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 2rem;">No dummy response sets yet. Click "+ New Dummy Response" to create one.</div>`;
+                return;
+            }
+            const baseUrl = window.location.href.replace(/\/[^\/]*(\?.*)?$/, '/');
+            container.innerHTML = dummies.map(d => {
+                const dummyUrl = `${baseUrl}dummy.php?id=${encodeURIComponent(d.id)}`;
+                return `
+                    <div style="border: 1px solid var(--border-color); border-radius: 10px; padding: 0.85rem; background: rgba(15, 23, 42, 0.35); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+                        <div style="min-width: 220px; flex: 1;">
+                            <div style="font-weight: 600; font-size: 0.95rem;">${escapeHtml(d.name)} <span class="badge badge-type">${escapeHtml(d.content_type || 'application/json')}</span></div>
+                            <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; word-break: break-all;">
+                                URL: <a href="${escapeHtml(dummyUrl)}" target="_blank" rel="noopener" style="color: var(--primary);">${escapeHtml(dummyUrl)}</a>
+                            </div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Updated: ${escapeHtml(d.updated_at || '-')} &nbsp;|&nbsp; Size: ${(d.body || '').length} chars</div>
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="createMonitorFromDummy('${escapeHtml(d.id)}')" style="min-height: 44px;">🎯 Create Test Monitor</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="editDummy('${escapeHtml(d.id)}')" style="min-height: 44px;">✏️ Edit</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deleteDummy('${escapeHtml(d.id)}')" style="min-height: 44px;">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (e) {
+            container.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Network error loading dummies</div>`;
+        }
+    }
+
+    window.editDummy = function (id) {
+        const d = (window._cachedDummies || []).find(x => x.id === id);
+        if (!d) return;
+        document.getElementById('dummyEditId').value = d.id;
+        document.getElementById('dummyNameInput').value = d.name || '';
+        document.getElementById('dummyContentTypeInput').value = d.content_type || 'application/json';
+        document.getElementById('dummyBodyInput').value = d.body || '';
+        document.getElementById('dummyEditorCard').style.display = 'block';
+    };
+
+    window.deleteDummy = async function (id) {
+        if (!confirm('Delete this dummy response set?')) return;
+        await fetch('api.php?action=delete_dummy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id })
+        });
+        loadDummies();
+    };
+
+    window.createMonitorFromDummy = function (id) {
+        const d = (window._cachedDummies || []).find(x => x.id === id);
+        if (!d) return;
+        const baseUrl = window.location.href.replace(/\/[^\/]*(\?.*)?$/, '/');
+        const dummyUrl = `${baseUrl}dummy.php?id=${encodeURIComponent(d.id)}`;
+        document.getElementById('addMonitorBtn')?.click();
+        setTimeout(() => {
+            const nameEl = document.getElementById('monitorName');
+            const urlEl = document.getElementById('monitorUrl');
+            const typeEl = document.getElementById('monitorType');
+            const modeEl = document.getElementById('monitorNotifyMode');
+            if (nameEl) nameEl.value = `[TEST] ${d.name}`;
+            if (urlEl) urlEl.value = dummyUrl;
+            if (typeEl && (d.content_type || '').includes('json')) typeEl.value = 'json';
+            if (modeEl) modeEl.value = 'show_only';
+        }, 50);
+    };
+
+    document.getElementById('addDummyBtn')?.addEventListener('click', () => {
+        document.getElementById('dummyEditId').value = '';
+        document.getElementById('dummyNameInput').value = '';
+        document.getElementById('dummyContentTypeInput').value = 'application/json';
+        document.getElementById('dummyBodyInput').value = '';
+        document.getElementById('dummyEditorCard').style.display = 'block';
+    });
+
+    document.getElementById('cancelDummyBtn')?.addEventListener('click', () => {
+        document.getElementById('dummyEditorCard').style.display = 'none';
+    });
+
+    document.getElementById('saveDummyBtn')?.addEventListener('click', async () => {
+        const id = document.getElementById('dummyEditId').value;
+        const name = document.getElementById('dummyNameInput').value.trim();
+        const content_type = document.getElementById('dummyContentTypeInput').value;
+        const body = document.getElementById('dummyBodyInput').value;
+        if (!name) { alert('Dummy Name is required'); return; }
+        const res = await fetch('api.php?action=save_dummy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, name, content_type, body })
+        });
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById('dummyEditorCard').style.display = 'none';
+            loadDummies();
+        } else {
+            alert(data.error || 'Failed to save dummy');
+        }
+    });
+
+    document.getElementById('btnSaveAsDummy')?.addEventListener('click', async () => {
+        const name = (document.getElementById('monitorName')?.value || '').trim() || 'Monitor Dummy';
+        const body = (typeof latestFetchedRawBody === 'string' && latestFetchedRawBody.trim())
+            ? latestFetchedRawBody
+            : '{"status":"SUCCESS","schemeList":[]}';
+        const res = await fetch('api.php?action=save_dummy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: `${name} (Dummy)`, content_type: 'application/json', body })
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert(`Saved as Dummy Set! ID: ${data.id}\nOpen the 🧪 Dummy Data tab to edit it or create a test monitor.`);
+            loadDummies();
+        } else {
+            alert(data.error || 'Failed to save dummy set');
+        }
+    });
+
+    document.querySelectorAll('[data-tab="tab-dummies"]').forEach(btn => {
+        btn.addEventListener('click', loadDummies);
+    });
+
+    if (monitorsSearchInput) {
                             monitorsSearchInput.value = name;
                             monitorsSearchQuery = name.toLowerCase();
                             monitorsCurrentPage = 1;
@@ -1279,6 +1553,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setChecked('monitorNotifyChange', data.notify_on_change !== false);
         setChecked('monitorNotifyError', data.notify_on_error !== false);
         setChecked('monitorNotifyWhatsapp', !!data.notify_whatsapp);
+        setVal('monitorNotifyMode', data.notify_mode || 'show_and_send');
         setVal('monitorNotes', data.notes || '');
 
         const peakEnabled = !!data.peak_schedule_enabled;
@@ -1355,6 +1630,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 notify_on_change: document.getElementById('monitorNotifyChange')?.checked !== false,
                 notify_on_error: document.getElementById('monitorNotifyError')?.checked !== false,
                 notify_whatsapp: document.getElementById('monitorNotifyWhatsapp')?.checked || false,
+                notify_mode: document.getElementById('monitorNotifyMode')?.value || 'show_and_send',
                 notes: document.getElementById('monitorNotes')?.value || '',
                 csrf_token: csrfToken,
             };
