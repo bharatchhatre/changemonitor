@@ -294,7 +294,54 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Network error loading dummies</div>`;
         }
         renderTestMonitorsInDummyTab();
+        loadDummyNotifications();
     }
+
+    async function loadDummyNotifications() {
+        const container = document.getElementById('dummyNotificationsContainer');
+        if (!container) return;
+        try {
+            const res = await fetch('api.php?action=get_logs&limit=100');
+            const data = await res.json();
+            if (!data.success || !Array.isArray(data.logs)) {
+                container.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">Could not load notification logs.</div>`;
+                return;
+            }
+            const all = window.allMonitorsList || {};
+            const testIds = new Set(
+                Object.entries(all)
+                    .filter(([, m]) => m && (m.notify_mode === 'show_only' || String(m.url || '').includes('dummy.php?id=') || String(m.name || '').trim().toUpperCase().startsWith('[TEST]')))
+                    .map(([id]) => id)
+            );
+            const items = data.logs.filter(l => {
+                const cat = String(l.category || '');
+                const monId = l.context?.monitor_id || l.context?.id || '';
+                const isPreview = cat === 'NOTIFY_PREVIEW' || String(l.message || '').includes('[Show Only]');
+                return isPreview || (testIds.has(monId) && (cat === 'CHANGE_DETECTED' || cat === 'NOTIFY_PREVIEW'));
+            });
+            if (items.length === 0) {
+                container.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">No test notifications triggered yet. Edit a dummy response and click "▶ Run Check" on its test monitor.</div>`;
+                return;
+            }
+            container.innerHTML = items.slice(0, 30).map(l => {
+                const monId = l.context?.monitor_id || l.context?.id || '';
+                const monName = (monId && all[monId]?.name) ? all[monId].name : monId;
+                return `
+                    <div style="border: 1px solid var(--border-color); border-radius: 8px; padding: 0.7rem; background: var(--bg-code, #0b1329);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
+                            <span style="font-size: 0.8rem; font-weight: 600;">${escapeHtml(monName || l.category || 'NOTIFY_PREVIEW')}</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(l.timestamp || '')}</span>
+                        </div>
+                        <pre style="margin: 0; font-size: 0.78rem; white-space: pre-wrap; word-break: break-word; color: #e2e8f0;">${escapeHtml(l.message || '')}</pre>
+                    </div>
+                `;
+            }).join('');
+        } catch (e) {
+            container.innerHTML = `<div style="color: var(--danger); font-size: 0.85rem;">Network error loading notifications.</div>`;
+        }
+    }
+
+    document.getElementById('refreshDummyNotificationsBtn')?.addEventListener('click', loadDummyNotifications);
 
     function renderTestMonitorsInDummyTab() {
         const tc = document.getElementById('testMonitorsListContainer');
@@ -317,7 +364,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="font-size: 0.76rem; color: var(--text-muted); word-break: break-all;">${escapeHtml(m.url || '')}</div>
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="runMonitorNow('${escapeHtml(id)}', this)" style="min-height: 44px;">▶ Run Check</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="runCheck('${escapeHtml(id)}', this)" style="min-height: 44px;">▶ Run Check</button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="viewHistory('${escapeHtml(id)}')" style="min-height: 44px;">📜 History</button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="editMonitor(window.allMonitorsList['${escapeHtml(id)}'])" style="min-height: 44px;">✏️ Edit</button>
                     <button type="button" class="btn btn-danger btn-sm" onclick="deleteMonitor('${escapeHtml(id)}', '${escapeHtml(m.name || id)}')" style="min-height: 44px;">🗑️</button>
@@ -623,7 +670,54 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Network error loading dummies</div>`;
         }
         renderTestMonitorsInDummyTab();
+        loadDummyNotifications();
     }
+
+    async function loadDummyNotifications() {
+        const container = document.getElementById('dummyNotificationsContainer');
+        if (!container) return;
+        try {
+            const res = await fetch('api.php?action=get_logs&limit=100');
+            const data = await res.json();
+            if (!data.success || !Array.isArray(data.logs)) {
+                container.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">Could not load notification logs.</div>`;
+                return;
+            }
+            const all = window.allMonitorsList || {};
+            const testIds = new Set(
+                Object.entries(all)
+                    .filter(([, m]) => m && (m.notify_mode === 'show_only' || String(m.url || '').includes('dummy.php?id=') || String(m.name || '').trim().toUpperCase().startsWith('[TEST]')))
+                    .map(([id]) => id)
+            );
+            const items = data.logs.filter(l => {
+                const cat = String(l.category || '');
+                const monId = l.context?.monitor_id || l.context?.id || '';
+                const isPreview = cat === 'NOTIFY_PREVIEW' || String(l.message || '').includes('[Show Only]');
+                return isPreview || (testIds.has(monId) && (cat === 'CHANGE_DETECTED' || cat === 'NOTIFY_PREVIEW'));
+            });
+            if (items.length === 0) {
+                container.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">No test notifications triggered yet. Edit a dummy response and click "▶ Run Check" on its test monitor.</div>`;
+                return;
+            }
+            container.innerHTML = items.slice(0, 30).map(l => {
+                const monId = l.context?.monitor_id || l.context?.id || '';
+                const monName = (monId && all[monId]?.name) ? all[monId].name : monId;
+                return `
+                    <div style="border: 1px solid var(--border-color); border-radius: 8px; padding: 0.7rem; background: var(--bg-code, #0b1329);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
+                            <span style="font-size: 0.8rem; font-weight: 600;">${escapeHtml(monName || l.category || 'NOTIFY_PREVIEW')}</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(l.timestamp || '')}</span>
+                        </div>
+                        <pre style="margin: 0; font-size: 0.78rem; white-space: pre-wrap; word-break: break-word; color: #e2e8f0;">${escapeHtml(l.message || '')}</pre>
+                    </div>
+                `;
+            }).join('');
+        } catch (e) {
+            container.innerHTML = `<div style="color: var(--danger); font-size: 0.85rem;">Network error loading notifications.</div>`;
+        }
+    }
+
+    document.getElementById('refreshDummyNotificationsBtn')?.addEventListener('click', loadDummyNotifications);
 
     function renderTestMonitorsInDummyTab() {
         const tc = document.getElementById('testMonitorsListContainer');
@@ -646,7 +740,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="font-size: 0.76rem; color: var(--text-muted); word-break: break-all;">${escapeHtml(m.url || '')}</div>
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="runMonitorNow('${escapeHtml(id)}', this)" style="min-height: 44px;">▶ Run Check</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="runCheck('${escapeHtml(id)}', this)" style="min-height: 44px;">▶ Run Check</button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="viewHistory('${escapeHtml(id)}')" style="min-height: 44px;">📜 History</button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="editMonitor(window.allMonitorsList['${escapeHtml(id)}'])" style="min-height: 44px;">✏️ Edit</button>
                     <button type="button" class="btn btn-danger btn-sm" onclick="deleteMonitor('${escapeHtml(id)}', '${escapeHtml(m.name || id)}')" style="min-height: 44px;">🗑️</button>
@@ -1042,6 +1136,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             document.querySelectorAll('.tab-pane').forEach(p => p.style.display = 'none');
             targetPane.style.display = 'block';
+
+            if (targetId === 'tab-dummies' && typeof loadDummies === 'function') {
+                loadDummies();
+            }
 
             // Mark error stat seen if logs tab opened
             if (targetId === 'tab-logs') {

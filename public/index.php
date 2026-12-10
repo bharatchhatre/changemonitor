@@ -951,6 +951,13 @@ $trashCount = count($trash);
                     <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.65rem;">🎯 Test Monitors (Dummy / Show-Only)</div>
                     <div id="testMonitorsListContainer" style="display: grid; gap: 0.65rem;"></div>
                 </div>
+                <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem; flex-wrap: wrap;">
+                        <div style="font-size: 0.95rem; font-weight: 600;">🔔 Triggered Notifications (Dummy / Test)</div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="refreshDummyNotificationsBtn" style="min-height: 36px;">🔄 Refresh</button>
+                    </div>
+                    <div id="dummyNotificationsContainer" style="display: grid; gap: 0.6rem;"></div>
+                </div>
             </div>
         </div>
 
