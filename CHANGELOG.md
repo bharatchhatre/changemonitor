@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-10]
 ### Added
+- **Request Pagination**: Added `offset`/`total` support to `RequestQueue::listRequests()` and `page`/`total_pages` pagination controls (`← Prev`, `Page X of Y`, `Next →`) to `requests.php`.
 - **Configurable Auto Response Window**: Added `min`/`max` seconds setting in `RequestQueue` and `requests.php` UI/API (`api=set_window`), defaulting to `5s–30s` if not set.
 - **Request Counters & Analytics**: Added persistent all-time, daily, and hourly counters in `RequestQueue` (`analytics.json`) with live summary cards and 24-hour / 7-day charts on `requests.php`.
 - **OCR Endpoint API Docs**: Added a collapsible usage guide for `sendwhatsapp.php` on `requests.php`.

@@ -117,9 +117,9 @@ class RequestQueue {
     /**
      * List recent requests (sorted newest first)
      */
-    public static function listRequests(int $limit = 30): array {
+    public static function listRequests(int $limit = 30, int $offset = 0, ?int &$total = null): array {
         $dir = self::getStorageDir();
-        self::pruneExcess($limit);
+        self::pruneExcess(max(50, $offset + $limit));
         $files = glob($dir . '/req_*.json') ?: [];
         $items = [];
 
@@ -134,7 +134,8 @@ class RequestQueue {
             return ($b['timestamp'] ?? 0) <=> ($a['timestamp'] ?? 0);
         });
 
-        return array_slice($items, 0, $limit);
+        $total = count($items);
+        return array_slice($items, max(0, $offset), $limit);
     }
 
     /**

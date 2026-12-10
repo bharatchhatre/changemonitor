@@ -63,13 +63,21 @@ if (isset($_GET['api'])) {
     // 2. Poll pending / active requests and settings
     if ($_GET['api'] === 'list') {
         $limit = isset($_GET['limit']) ? max(1, min(50, (int)$_GET['limit'])) : 3;
-        $items = RequestQueue::listRequests($limit);
+        $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+        $total = 0;
+        $offset = ($page - 1) * $limit;
+        $items = RequestQueue::listRequests($limit, $offset, $total);
+        $totalPages = max(1, (int)ceil($total / $limit));
         $autoEnabled = RequestQueue::isAutoResponseEnabled();
         $autoWindow = RequestQueue::getAutoResponseWindow();
         $analytics = RequestQueue::getAnalytics();
         echo json_encode([
             'success' => true,
             'requests' => $items,
+            'total' => $total,
+            'page' => $page,
+            'limit' => $limit,
+            'total_pages' => $totalPages,
             'auto_response_enabled' => $autoEnabled,
             'auto_response_window' => $autoWindow,
             'analytics' => $analytics
@@ -106,7 +114,9 @@ if (isset($_GET['api'])) {
 
 // Render Request/Response Dashboard View (default 3 most recent to keep initial load fast)
 $displayLimit = 3;
-$requests = RequestQueue::listRequests($displayLimit);
+$totalRequests = 0;
+$requests = RequestQueue::listRequests($displayLimit, 0, $totalRequests);
+$totalPages = max(1, (int)ceil($totalRequests / $displayLimit));
 $autoResponseEnabled = RequestQueue::isAutoResponseEnabled();
 $autoResponseWindow = RequestQueue::getAutoResponseWindow();
 $analytics = RequestQueue::getAnalytics();
@@ -471,7 +481,16 @@ $analytics = RequestQueue::getAnalytics();
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
-        <div style="text-align: center; margin-top: 1.25rem;">
+        <div id="paginationBar" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem; margin-top: 1.25rem;">
+            <button type="button" id="prevPageBtn" onclick="goToPage(currentPage - 1)" <?= $totalPages <= 1 ? 'disabled' : '' ?> style="min-height: 44px; min-width: 44px; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+                ← Prev
+            </button>
+            <span id="pageInfo" style="font-size: 0.85rem; color: #94a3b8; font-weight: 500;">
+                Page 1 of <?= (int)$totalPages ?> (<?= (int)$totalRequests ?> total)
+            </span>
+            <button type="button" id="nextPageBtn" onclick="goToPage(currentPage + 1)" <?= $totalPages <= 1 ? 'disabled' : '' ?> style="min-height: 44px; min-width: 44px; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+                Next →
+            </button>
             <button type="button" id="toggleLimitBtn" onclick="toggleShowAll()" style="min-height: 44px; padding: 0.5rem 1.25rem; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
                 Show More (up to 50)
             </button>
@@ -480,11 +499,41 @@ $analytics = RequestQueue::getAnalytics();
 
     <script>
         let currentLimit = 3;
+        let currentPage = 1;
+        let totalPages = <?= (int)$totalPages ?>;
         let lastRenderSig = '';
         let currentWindow = <?= json_encode($autoResponseWindow) ?>;
 
+        function updatePaginationUI(page, pages, total) {
+            const prevBtn = document.getElementById('prevPageBtn');
+            const nextBtn = document.getElementById('nextPageBtn');
+            const info = document.getElementById('pageInfo');
+            if (prevBtn) {
+                prevBtn.disabled = page <= 1;
+                prevBtn.style.opacity = page <= 1 ? '0.45' : '1';
+                prevBtn.style.cursor = page <= 1 ? 'not-allowed' : 'pointer';
+            }
+            if (nextBtn) {
+                nextBtn.disabled = page >= pages;
+                nextBtn.style.opacity = page >= pages ? '0.45' : '1';
+                nextBtn.style.cursor = page >= pages ? 'not-allowed' : 'pointer';
+            }
+            if (info) {
+                info.textContent = `Page ${page} of ${pages} (${total} total)`;
+            }
+        }
+
+        function goToPage(page) {
+            const target = Math.max(1, Math.min(totalPages, page));
+            if (target === currentPage) return;
+            currentPage = target;
+            lastRenderSig = '';
+            refreshList();
+        }
+
         function toggleShowAll() {
             currentLimit = currentLimit === 3 ? 50 : 3;
+            currentPage = 1;
             const btn = document.getElementById('toggleLimitBtn');
             if (btn) {
                 btn.textContent = currentLimit === 3 ? 'Show More (up to 50)' : 'Show Less (3)';
@@ -584,7 +633,7 @@ $analytics = RequestQueue::getAnalytics();
         async function refreshList() {
             if (document.hidden) return;
             try {
-                const res = await fetch(`requests.php?api=list&limit=${currentLimit}`);
+                const res = await fetch(`requests.php?api=list&limit=${currentLimit}&page=${currentPage}`);
                 if (res.status === 401) {
                     if (window._pollTimer) clearInterval(window._pollTimer);
                     window.location.href = 'index.php';
@@ -592,6 +641,13 @@ $analytics = RequestQueue::getAnalytics();
                 }
                 const data = await res.json();
                 if (data.success && data.requests) {
+                    if (typeof data.total_pages === 'number') {
+                        totalPages = Math.max(1, data.total_pages);
+                        if (currentPage > totalPages) {
+                            currentPage = totalPages;
+                        }
+                        updatePaginationUI(currentPage, totalPages, data.total ?? data.requests.length);
+                    }
                     renderRequests(data.requests);
                     // Sync toggle if changed remotely
                     const toggle = document.getElementById('autoResponseToggle');
