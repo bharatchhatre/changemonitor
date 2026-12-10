@@ -131,6 +131,12 @@ $groups = Storage::getGroups();
 // Calculate ungrouped count
 $ungroupedCount = 0;
 foreach ($monitors as $id => $m) {
+    $isTestMonitor = (($m['notify_mode'] ?? 'show_and_send') === 'show_only')
+        || (strpos((string)($m['url'] ?? ''), 'dummy.php?id=') !== false)
+        || (stripos(trim((string)($m['name'] ?? '')), '[TEST]') === 0);
+    if ($isTestMonitor) {
+        continue;
+    }
     $rawGrp = trim($m['group'] ?? '');
     if ($rawGrp === '' || strcasecmp($rawGrp, 'ungrouped') === 0) {
         $ungroupedCount++;
@@ -940,6 +946,10 @@ $trashCount = count($trash);
 
                 <div id="dummiesListContainer" style="display: grid; gap: 0.75rem;">
                     <div style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading dummy sets...</div>
+                </div>
+                <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                    <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.65rem;">🎯 Test Monitors (Dummy / Show-Only)</div>
+                    <div id="testMonitorsListContainer" style="display: grid; gap: 0.65rem;"></div>
                 </div>
             </div>
         </div>

@@ -159,6 +159,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let monitorsCurrentPage = 1;
     let monitorsPageSize = 10;
     let monitorsSearchQuery = '';
+    try {
+        monitorsSearchQuery = (sessionStorage.getItem('monitors_search') || '').trim().toLowerCase();
+    } catch (e) { }
 
     function rowMatchesFilters(row, activePaneId) {
         const rawRowGroup = (row.getAttribute('data-group') || '').trim();
@@ -290,6 +293,36 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {
             container.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Network error loading dummies</div>`;
         }
+        renderTestMonitorsInDummyTab();
+    }
+
+    function renderTestMonitorsInDummyTab() {
+        const tc = document.getElementById('testMonitorsListContainer');
+        if (!tc) return;
+        const all = window.allMonitorsList || {};
+        const testMons = Object.entries(all).filter(([, m]) => {
+            if (!m) return false;
+            return (m.notify_mode === 'show_only')
+                || String(m.url || '').includes('dummy.php?id=')
+                || String(m.name || '').trim().toUpperCase().startsWith('[TEST]');
+        });
+        if (testMons.length === 0) {
+            tc.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">No test monitors yet. Click "🎯 Create Test Monitor" on any dummy above.</div>`;
+            return;
+        }
+        tc.innerHTML = testMons.map(([id, m]) => `
+            <div style="border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; background: rgba(15, 23, 42, 0.25); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem;">
+                <div style="min-width: 200px; flex: 1;">
+                    <div style="font-weight: 600; font-size: 0.9rem;">${escapeHtml(m.name || id)} <span class="badge badge-type">${escapeHtml(m.notify_mode || 'show_and_send')}</span></div>
+                    <div style="font-size: 0.76rem; color: var(--text-muted); word-break: break-all;">${escapeHtml(m.url || '')}</div>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="runMonitorNow('${escapeHtml(id)}', this)" style="min-height: 44px;">▶ Run Check</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openEditMonitorModal('${escapeHtml(id)}')" style="min-height: 44px;">✏️ Edit</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteMonitor('${escapeHtml(id)}', '${escapeHtml(m.name || id)}')" style="min-height: 44px;">🗑️</button>
+                </div>
+            </div>
+        `).join('');
     }
 
     window.editDummy = function (id) {
@@ -588,6 +621,36 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {
             container.innerHTML = `<div style="color: var(--danger); padding: 1rem;">Network error loading dummies</div>`;
         }
+        renderTestMonitorsInDummyTab();
+    }
+
+    function renderTestMonitorsInDummyTab() {
+        const tc = document.getElementById('testMonitorsListContainer');
+        if (!tc) return;
+        const all = window.allMonitorsList || {};
+        const testMons = Object.entries(all).filter(([, m]) => {
+            if (!m) return false;
+            return (m.notify_mode === 'show_only')
+                || String(m.url || '').includes('dummy.php?id=')
+                || String(m.name || '').trim().toUpperCase().startsWith('[TEST]');
+        });
+        if (testMons.length === 0) {
+            tc.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">No test monitors yet. Click "🎯 Create Test Monitor" on any dummy above.</div>`;
+            return;
+        }
+        tc.innerHTML = testMons.map(([id, m]) => `
+            <div style="border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; background: rgba(15, 23, 42, 0.25); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem;">
+                <div style="min-width: 200px; flex: 1;">
+                    <div style="font-weight: 600; font-size: 0.9rem;">${escapeHtml(m.name || id)} <span class="badge badge-type">${escapeHtml(m.notify_mode || 'show_and_send')}</span></div>
+                    <div style="font-size: 0.76rem; color: var(--text-muted); word-break: break-all;">${escapeHtml(m.url || '')}</div>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="runMonitorNow('${escapeHtml(id)}', this)" style="min-height: 44px;">▶ Run Check</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openEditMonitorModal('${escapeHtml(id)}')" style="min-height: 44px;">✏️ Edit</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteMonitor('${escapeHtml(id)}', '${escapeHtml(m.name || id)}')" style="min-height: 44px;">🗑️</button>
+                </div>
+            </div>
+        `).join('');
     }
 
     window.editDummy = function (id) {
