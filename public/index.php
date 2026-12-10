@@ -1459,25 +1459,22 @@ $trashCount = count($trash);
                         </label>
                         <label class="checkbox-label">
                             <input type="checkbox" id="monitorNotifyWhatsapp">
-                            WhatsApp
-                        </label>
-                        </div>
-                        <div class="form-group" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; align-items: end; margin-top: 0.75rem;">
-                            <div>
-                                <label class="form-label" for="monitorNotifyMode">Notification Delivery Mode</label>
-                                <select id="monitorNotifyMode" class="form-control">
-                                    <option value="show_and_send">Show &amp; Send Notifications</option>
-                                    <option value="show_only">Show Only (Test / Dry Run — Do Not Send)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <button type="button" class="btn btn-secondary btn-sm" id="btnSaveAsDummy" style="min-height: 44px; width: 100%;" title="Save latest Test Fetch response (or sample) as a Dummy Set">
-                                    🧪 Save as Dummy Set
-                                </button>
-                            </div>
-                        </div>
                             💬 Send WhatsApp on Change
                         </label>
+                    </div>
+                    <div class="form-group" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; align-items: end; margin-top: 0.75rem;">
+                        <div>
+                            <label class="form-label" for="monitorNotifyMode">Notification Delivery Mode</label>
+                            <select id="monitorNotifyMode" class="form-control">
+                                <option value="show_and_send">Show &amp; Send Notifications</option>
+                                <option value="show_only">Show Only (Test / Dry Run — Do Not Send)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btnSaveAsDummy" style="min-height: 44px; width: 100%;" title="Save latest Test Fetch response (or sample) as a Dummy Set">
+                                🧪 Save as Dummy Set
+                            </button>
+                        </div>
                     </div>
 
                     <div class="form-group" style="margin-top: 1rem;">

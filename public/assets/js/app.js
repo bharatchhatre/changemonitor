@@ -306,7 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!confirm('Delete this dummy response set?')) return;
         await fetch('api.php?action=delete_dummy', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
             body: JSON.stringify({ id })
         });
         loadDummies();
@@ -350,7 +350,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!name) { alert('Dummy Name is required'); return; }
         const res = await fetch('api.php?action=save_dummy', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
             body: JSON.stringify({ id, name, content_type, body })
         });
         const data = await res.json();
@@ -369,7 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : '{"status":"SUCCESS","schemeList":[]}';
         const res = await fetch('api.php?action=save_dummy', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
             body: JSON.stringify({ name: `${name} (Dummy)`, content_type: 'application/json', body })
         });
         const data = await res.json();
@@ -602,7 +602,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!confirm('Delete this dummy response set?')) return;
         await fetch('api.php?action=delete_dummy', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
             body: JSON.stringify({ id })
         });
         loadDummies();
@@ -646,7 +646,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!name) { alert('Dummy Name is required'); return; }
         const res = await fetch('api.php?action=save_dummy', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
             body: JSON.stringify({ id, name, content_type, body })
         });
         const data = await res.json();
@@ -665,7 +665,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : '{"status":"SUCCESS","schemeList":[]}';
         const res = await fetch('api.php?action=save_dummy', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
             body: JSON.stringify({ name: `${name} (Dummy)`, content_type: 'application/json', body })
         });
         const data = await res.json();
