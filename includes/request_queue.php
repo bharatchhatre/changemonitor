@@ -46,6 +46,7 @@ class RequestQueue {
 
         file_put_contents($dir . '/' . $id . '.json', json_encode($record, JSON_PRETTY_PRINT));
         self::recordCounter('total');
+        self::pruneExcess(50);
         return $record;
     }
 
@@ -118,6 +119,7 @@ class RequestQueue {
      */
     public static function listRequests(int $limit = 30): array {
         $dir = self::getStorageDir();
+        self::pruneExcess($limit);
         $files = glob($dir . '/req_*.json') ?: [];
         $items = [];
 
@@ -218,6 +220,30 @@ class RequestQueue {
         foreach (glob($dir . '/req_*.*') ?: [] as $file) {
             if ($now - filemtime($file) > $maxAgeSeconds) {
                 @unlink($file);
+            }
+        }
+    }
+
+    /**
+     * Keep only the newest $keepLimit requests (both .json and .png) on disk
+     */
+    public static function pruneExcess(int $keepLimit = 50): void {
+        if ($keepLimit < 1) {
+            return;
+        }
+        $dir = self::getStorageDir();
+        $files = glob($dir . '/req_*.json') ?: [];
+        if (count($files) <= $keepLimit) {
+            return;
+        }
+        usort($files, static function (string $a, string $b): int {
+            return (@filemtime($b) ?: 0) <=> (@filemtime($a) ?: 0);
+        });
+        foreach (array_slice($files, $keepLimit) as $oldJson) {
+            @unlink($oldJson);
+            $png = substr($oldJson, 0, -5) . '.png';
+            if (file_exists($png)) {
+                @unlink($png);
             }
         }
     }

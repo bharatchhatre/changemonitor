@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 - **Admin Auth on `requests.php`**: Enforced `Auth::check()` on `requests.php` (redirecting unauthenticated page visits to `index.php` and returning `401` for unauthenticated API/image requests).
 - **Session Lock on `requests.php`**: Added `session_write_close()` after `Auth::check()` so concurrent image loads (`view_image`) and polling (`api=list`) do not serialize on the PHP session lock.
+- **Captcha Storage Pruning**: Added `RequestQueue::pruneExcess(50)` in `createRequest()` and `listRequests()` so old `.json`/`.png` captcha files beyond the 50 shown on `requests.php` are automatically deleted.
 
 ## [2026-12-07]
 ### Fixed
