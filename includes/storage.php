@@ -1371,10 +1371,10 @@ class Storage {
     }
 
     public static function getDummies(): array {
-        if (!is_dir(DATA_DIR)) {
-            @mkdir(DATA_DIR, 0755, true);
+        if (!is_dir(CM_DATA_DIR)) {
+            @mkdir(CM_DATA_DIR, 0755, true);
         }
-        $file = DATA_DIR . '/dummies.json';
+        $file = CM_DATA_DIR . '/dummies.json';
         if (!file_exists($file)) {
             return [];
         }
@@ -1400,7 +1400,7 @@ class Storage {
             'created_at' => $existing['created_at'] ?? $now,
             'updated_at' => $now,
         ];
-        file_put_contents(DATA_DIR . '/dummies.json', json_encode($dummies, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        file_put_contents(CM_DATA_DIR . '/dummies.json', json_encode($dummies, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
         return $id;
     }
 
@@ -1410,7 +1410,7 @@ class Storage {
             return false;
         }
         unset($dummies[$id]);
-        file_put_contents(DATA_DIR . '/dummies.json', json_encode($dummies, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        file_put_contents(CM_DATA_DIR . '/dummies.json', json_encode($dummies, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
         return true;
     }
 }

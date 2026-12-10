@@ -363,10 +363,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('btnSaveAsDummy')?.addEventListener('click', async () => {
+        if (typeof latestFetchedRawBody !== 'string' || !latestFetchedRawBody.trim()) {
+            alert('Please click "Test Fetch" first to load a live response before saving as a Dummy Set.');
+            return;
+        }
         const name = (document.getElementById('monitorName')?.value || '').trim() || 'Monitor Dummy';
-        const body = (typeof latestFetchedRawBody === 'string' && latestFetchedRawBody.trim())
-            ? latestFetchedRawBody
-            : '{"status":"SUCCESS","schemeList":[]}';
+        const body = latestFetchedRawBody;
         const res = await fetch('api.php?action=save_dummy', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
@@ -659,10 +661,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('btnSaveAsDummy')?.addEventListener('click', async () => {
+        if (typeof latestFetchedRawBody !== 'string' || !latestFetchedRawBody.trim()) {
+            alert('Please click "Test Fetch" first to load a live response before saving as a Dummy Set.');
+            return;
+        }
         const name = (document.getElementById('monitorName')?.value || '').trim() || 'Monitor Dummy';
-        const body = (typeof latestFetchedRawBody === 'string' && latestFetchedRawBody.trim())
-            ? latestFetchedRawBody
-            : '{"status":"SUCCESS","schemeList":[]}';
+        const body = latestFetchedRawBody;
         const res = await fetch('api.php?action=save_dummy', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
