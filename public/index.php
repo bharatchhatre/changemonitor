@@ -793,6 +793,22 @@ $trashCount = count($trash);
                         </tbody>
                     </table>
                 </div>
+                <div id="logsPaginationBar" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color, #1e293b);">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <label for="logsPageSize" style="font-size: 0.85rem; color: var(--text-muted);">Show:</label>
+                        <select id="logsPageSize" style="min-height: 44px; padding: 0.35rem 0.65rem; border-radius: 6px; border: 1px solid var(--border-color, #334155); background: var(--bg-input, #0f172a); color: var(--text-primary, #e2e8f0); font-size: 0.85rem;">
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                            <option value="all">All</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+                        <button type="button" id="logsPrevBtn" class="btn btn-secondary btn-sm" style="min-height: 44px; min-width: 44px;">← Prev</button>
+                        <span id="logsPageInfo" style="font-size: 0.85rem; color: var(--text-muted); padding: 0 0.25rem;">Page 1 of 1</span>
+                        <button type="button" id="logsNextBtn" class="btn btn-secondary btn-sm" style="min-height: 44px; min-width: 44px;">Next →</button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -863,6 +879,22 @@ $trashCount = count($trash);
                             </tr>
                         </tbody>
                     </table>
+                </div>
+                <div id="logsPaginationBar" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color, #1e293b);">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <label for="logsPageSize" style="font-size: 0.85rem; color: var(--text-muted);">Show:</label>
+                        <select id="logsPageSize" style="min-height: 44px; padding: 0.35rem 0.65rem; border-radius: 6px; border: 1px solid var(--border-color, #334155); background: var(--bg-input, #0f172a); color: var(--text-primary, #e2e8f0); font-size: 0.85rem;">
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                            <option value="all">All</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+                        <button type="button" id="logsPrevBtn" class="btn btn-secondary btn-sm" style="min-height: 44px; min-width: 44px;">← Prev</button>
+                        <span id="logsPageInfo" style="font-size: 0.85rem; color: var(--text-muted); padding: 0 0.25rem;">Page 1 of 1</span>
+                        <button type="button" id="logsNextBtn" class="btn btn-secondary btn-sm" style="min-height: 44px; min-width: 44px;">Next →</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1226,6 +1258,32 @@ $trashCount = count($trash);
                                 style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.25rem;">
                                 Stripped before comparing: JSON (e.g. <code>$.timestamp, data.meta.*</code>), HTML (e.g.
                                 <code>.banner, #ads</code>), or Regex
+                            </div>
+                        </div>
+                        <div class="form-group" id="jsonListTrackingGroup" style="border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem; background: rgba(15, 23, 42, 0.35);">
+                            <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem;">
+                                📋 Per-Item JSON List Tracking (Optional)
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.5rem;">
+                                <div>
+                                    <label class="form-label" for="monitorJsonListPath" style="font-size: 0.78rem;">Tracked Array Path</label>
+                                    <input type="text" id="monitorJsonListPath" class="form-control" placeholder="e.g. schemeList">
+                                </div>
+                                <div>
+                                    <label class="form-label" for="monitorJsonItemKey" style="font-size: 0.78rem;">Item Key Field</label>
+                                    <input type="text" id="monitorJsonItemKey" class="form-control" placeholder="e.g. schemeCode">
+                                </div>
+                                <div>
+                                    <label class="form-label" for="monitorJsonTrackField" style="font-size: 0.78rem;">Tracked Value Field</label>
+                                    <input type="text" id="monitorJsonTrackField" class="form-control" placeholder="e.g. categoryCodesWithCount">
+                                </div>
+                                <div>
+                                    <label class="form-label" for="monitorJsonNotifyFields" style="font-size: 0.78rem;">Notification Fields</label>
+                                    <input type="text" id="monitorJsonNotifyFields" class="form-control" placeholder="e.g. schemeCode, schemeName, categoryCodesWithCount">
+                                </div>
+                            </div>
+                            <div class="form-hint" style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.35rem;">
+                                Sends one notification per changed item in the JSON array with the specified fields.
                             </div>
                         </div>
                     </div>
@@ -2067,6 +2125,20 @@ $trashCount = count($trash);
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" onclick="closeModal('changeDetailModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log Detail Modal -->
+    <div class="modal-backdrop" id="logDetailModal" style="display: none;">
+        <div class="modal" style="max-width: 640px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="logDetailTitle">Log Entry Details</h3>
+                <button type="button" class="modal-close" onclick="closeModal('logDetailModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="logDetailBody" style="max-height: 70vh; overflow-y: auto;"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('logDetailModal')">Close</button>
             </div>
         </div>
     </div>

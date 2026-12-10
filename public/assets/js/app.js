@@ -1147,6 +1147,10 @@ document.addEventListener('DOMContentLoaded', () => {
         setVal('monitorType', data.type || 'html_full');
         setVal('monitorSelector', data.selector);
         setVal('monitorIgnoreSelector', data.ignore_selector);
+        setVal('monitorJsonListPath', data.json_list_path || '');
+        setVal('monitorJsonItemKey', data.json_item_key || '');
+        setVal('monitorJsonTrackField', data.json_track_field || '');
+        setVal('monitorJsonNotifyFields', data.json_notify_fields || '');
         setVal('monitorTemplate', data.browser_template || 'chrome_mac');
         setVal('monitorInterval', data.interval_mins || 15);
         setVal('monitorHeaders', data.custom_headers);
@@ -1213,6 +1217,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 type: document.getElementById('monitorType')?.value || 'html_full',
                 selector: document.getElementById('monitorSelector')?.value || '',
                 ignore_selector: document.getElementById('monitorIgnoreSelector')?.value || '',
+                json_list_path: document.getElementById('monitorJsonListPath')?.value || '',
+                json_item_key: document.getElementById('monitorJsonItemKey')?.value || '',
+                json_track_field: document.getElementById('monitorJsonTrackField')?.value || '',
+                json_notify_fields: document.getElementById('monitorJsonNotifyFields')?.value || '',
                 browser_template: document.getElementById('monitorTemplate')?.value || 'chrome_mac',
                 interval_mins: parseInt(document.getElementById('monitorInterval')?.value || '15', 10),
                 peak_schedule_enabled: document.getElementById('monitorPeakScheduleEnabled')?.checked || false,
@@ -2492,6 +2500,103 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let logsCurrentPage = 1;
+    let logsPageSize = 20;
+
+    function renderLogsPage() {
+        if (!logsTableBody) return;
+        const logs = window._lastLoadedLogs || [];
+        const total = logs.length;
+        const pageSize = logsPageSize === 'all' ? Math.max(1, total) : logsPageSize;
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        if (logsCurrentPage > totalPages) logsCurrentPage = totalPages;
+        if (logsCurrentPage < 1) logsCurrentPage = 1;
+
+        const startIdx = (logsCurrentPage - 1) * pageSize;
+        const slice = logs.slice(startIdx, startIdx + pageSize);
+
+        let html = '';
+        slice.forEach((row, i) => {
+            const idx = startIdx + i;
+            const levelBadge = row.level === 'ERROR' ? '<span class="badge badge-error">ERROR</span>'
+                : (row.level === 'WARNING' ? '<span class="badge badge-changed">WARN</span>'
+                    : '<span class="badge badge-active">INFO</span>');
+
+            let contextStr = '';
+            if (row.context && Object.keys(row.context).length > 0) {
+                contextStr = `<div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">${escapeHtml(JSON.stringify(row.context))}</div>`;
+            }
+
+            html += `
+                <tr class="log-row-clickable" data-log-idx="${idx}" style="cursor: pointer;">
+                    <td class="td-checkbox" onclick="event.stopPropagation()">
+                        <input type="checkbox" class="custom-checkbox log-checkbox" value="${escapeHtml(row.id || '')}">
+                    </td>
+                    <td style="font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap;">${escapeHtml(row.timestamp || '-')}</td>
+                    <td>${levelBadge}</td>
+                    <td><span class="badge badge-type">${escapeHtml(row.category || 'SYSTEM')}</span></td>
+                    <td>
+                        <div style="font-weight: 500;">${escapeHtml(row.message || '')}</div>
+                        ${contextStr}
+                    </td>
+                    <td style="font-size: 0.775rem; color: var(--text-muted);">${escapeHtml(row.ip || '-')}</td>
+                    <td style="text-align: right; white-space: nowrap;" onclick="event.stopPropagation()">
+                        <button class="btn btn-danger btn-sm" onclick="deleteSingleLog('${escapeHtml(row.id || '')}')" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">🗑️</button>
+                    </td>
+                </tr>
+            `;
+        });
+        logsTableBody.innerHTML = html;
+
+        logsTableBody.querySelectorAll('.log-row-clickable').forEach(tr => {
+            tr.addEventListener('click', () => {
+                const idx = parseInt(tr.getAttribute('data-log-idx'), 10);
+                if (!isNaN(idx)) openLogDetail(idx);
+            });
+        });
+
+        document.querySelectorAll('.log-checkbox').forEach(cb => {
+            cb.addEventListener('change', updateLogsSelectionUI);
+        });
+        if (selectAllLogsCheckbox) selectAllLogsCheckbox.checked = false;
+        updateLogsSelectionUI();
+
+        const bar = document.getElementById('logsPaginationBar');
+        const prevBtn = document.getElementById('logsPrevBtn');
+        const nextBtn = document.getElementById('logsNextBtn');
+        const pageInfo = document.getElementById('logsPageInfo');
+        if (bar) bar.style.display = total === 0 ? 'none' : 'flex';
+        if (prevBtn) prevBtn.disabled = logsCurrentPage <= 1;
+        if (nextBtn) nextBtn.disabled = logsCurrentPage >= totalPages;
+        if (pageInfo) pageInfo.textContent = `Page ${logsCurrentPage} of ${totalPages} (${total} logs)`;
+    }
+
+    const logsPrevBtn = document.getElementById('logsPrevBtn');
+    const logsNextBtn = document.getElementById('logsNextBtn');
+    const logsPageSizeSelect = document.getElementById('logsPageSize');
+    if (logsPrevBtn) {
+        logsPrevBtn.addEventListener('click', () => {
+            if (logsCurrentPage > 1) {
+                logsCurrentPage--;
+                renderLogsPage();
+            }
+        });
+    }
+    if (logsNextBtn) {
+        logsNextBtn.addEventListener('click', () => {
+            logsCurrentPage++;
+            renderLogsPage();
+        });
+    }
+    if (logsPageSizeSelect) {
+        logsPageSizeSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            logsPageSize = val === 'all' ? 'all' : (parseInt(val, 10) || 20);
+            logsCurrentPage = 1;
+            renderLogsPage();
+        });
+    }
+
     async function loadLogs() {
         if (!logsTableBody) return;
         const search = logSearchInput ? logSearchInput.value.trim() : '';
@@ -2521,47 +2626,72 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            let html = '';
-            data.logs.forEach(row => {
-                const levelBadge = row.level === 'ERROR' ? '<span class="badge badge-error">ERROR</span>'
-                    : (row.level === 'WARNING' ? '<span class="badge badge-changed">WARN</span>'
-                        : '<span class="badge badge-active">INFO</span>');
-
-                let contextStr = '';
-                if (row.context && Object.keys(row.context).length > 0) {
-                    contextStr = `<div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">${escapeHtml(JSON.stringify(row.context))}</div>`;
-                }
-
-                html += `
-                    <tr>
-                        <td class="td-checkbox">
-                            <input type="checkbox" class="custom-checkbox log-checkbox" value="${escapeHtml(row.id || '')}">
-                        </td>
-                        <td style="font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap;">${escapeHtml(row.timestamp || '-')}</td>
-                        <td>${levelBadge}</td>
-                        <td><span class="badge badge-type">${escapeHtml(row.category || 'SYSTEM')}</span></td>
-                        <td>
-                            <div style="font-weight: 500;">${escapeHtml(row.message || '')}</div>
-                            ${contextStr}
-                        </td>
-                        <td style="font-size: 0.775rem; color: var(--text-muted);">${escapeHtml(row.ip || '-')}</td>
-                        <td style="text-align: right; white-space: nowrap;">
-                            <button class="btn btn-danger btn-sm" onclick="deleteSingleLog('${escapeHtml(row.id || '')}')" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">🗑️</button>
-                        </td>
-                    </tr>
-                `;
-            });
-            logsTableBody.innerHTML = html;
-
-            document.querySelectorAll('.log-checkbox').forEach(cb => {
-                cb.addEventListener('change', updateLogsSelectionUI);
-            });
-            if (selectAllLogsCheckbox) selectAllLogsCheckbox.checked = false;
-            updateLogsSelectionUI();
+            window._lastLoadedLogs = data.logs;
+            logsCurrentPage = 1;
+            renderLogsPage();
         } catch (e) {
             logsTableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--danger); padding: 1.5rem;">Network error fetching logs</td></tr>`;
         }
     }
+
+    window.openLogDetail = function (idx) {
+        const logs = window._lastLoadedLogs || [];
+        const row = logs[idx];
+        const body = document.getElementById('logDetailBody');
+        const title = document.getElementById('logDetailTitle');
+        if (!row || !body) return;
+
+        if (title) title.textContent = `${row.level || 'INFO'} — ${row.category || 'SYSTEM'}`;
+
+        const ctx = (row.context && typeof row.context === 'object') ? row.context : {};
+        const monId = ctx.monitor_id || ctx.id || '';
+        const mon = (monId && window.allMonitorsList && window.allMonitorsList[monId]) ? window.allMonitorsList[monId] : null;
+
+        let monitorHtml = '';
+        if (mon) {
+            monitorHtml = `
+                <div style="margin-top: 1rem; padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(59, 130, 246, 0.08);">
+                    <div style="font-weight: 600; margin-bottom: 0.4rem;">🎯 Monitor Details</div>
+                    <div style="font-size: 0.85rem; display: grid; gap: 0.25rem;">
+                        <div><strong>Name:</strong> ${escapeHtml(mon.name || monId)}</div>
+                        <div><strong>ID:</strong> <code>${escapeHtml(monId)}</code></div>
+                        <div><strong>URL:</strong> <a href="${escapeHtml(mon.url || '#')}" target="_blank" rel="noopener" style="color: var(--primary); word-break: break-all;">${escapeHtml(mon.url || '-')}</a></div>
+                        <div><strong>Group:</strong> ${escapeHtml(mon.group || 'General')} &nbsp;|&nbsp; <strong>Mode:</strong> ${escapeHtml(mon.type || 'html_full')} &nbsp;|&nbsp; <strong>Status:</strong> ${escapeHtml(mon.status || 'active')}</div>
+                        ${mon.last_error ? `<div style="color: var(--danger);"><strong>Last Error:</strong> ${escapeHtml(mon.last_error)}</div>` : ''}
+                    </div>
+                </div>
+            `;
+        } else if (monId) {
+            monitorHtml = `
+                <div style="margin-top: 1rem; padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(148, 163, 184, 0.08); font-size: 0.85rem;">
+                    <strong>Monitor ID:</strong> <code>${escapeHtml(monId)}</code> (not found in active/inactive list)
+                </div>
+            `;
+        }
+
+        body.innerHTML = `
+            <div style="display: grid; gap: 0.4rem; font-size: 0.88rem;">
+                <div><strong>Timestamp:</strong> ${escapeHtml(row.timestamp || '-')}</div>
+                <div><strong>Level:</strong> ${escapeHtml(row.level || '-')} &nbsp;|&nbsp; <strong>Category:</strong> ${escapeHtml(row.category || '-')} &nbsp;|&nbsp; <strong>IP:</strong> ${escapeHtml(row.ip || '-')}</div>
+                <div style="margin-top: 0.35rem;"><strong>Message:</strong></div>
+                <div style="padding: 0.65rem; border-radius: 6px; background: var(--bg-code, #0b1329); border: 1px solid var(--border-color); word-break: break-word;">${escapeHtml(row.message || '')}</div>
+            </div>
+            ${monitorHtml}
+            ${Object.keys(ctx).length > 0 ? `
+                <div style="margin-top: 1rem;">
+                    <div style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem;">Context Payload</div>
+                    <pre style="margin: 0; padding: 0.75rem; border-radius: 6px; background: var(--bg-code, #0b1329); border: 1px solid var(--border-color); font-size: 0.78rem; overflow-x: auto;">${escapeHtml(JSON.stringify(ctx, null, 2))}</pre>
+                </div>
+            ` : ''}
+        `;
+
+        if (typeof openModal === 'function') {
+            openModal('logDetailModal');
+        } else {
+            const modal = document.getElementById('logDetailModal');
+            if (modal) modal.style.display = 'flex';
+        }
+    };
 
     window.deleteSingleLog = async function (id) {
         if (!id) return;

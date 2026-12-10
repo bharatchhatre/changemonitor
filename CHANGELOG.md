@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-10]
 ### Added
+- **System Logs Pagination**: Added client-side pagination (`20` / `50` / `100` / `All` per page, `← Prev`, `Page X of Y`, `Next →`) to Server Error & System Logs in `index.php` and `app.js`.
+- **System Logs Detail Modal**: Made log rows in Server Error & System Logs clickable to open a detail modal showing the full message, formatted context payload, and resolved monitor details (name, URL, group, mode, status, last error).
+- **Configurable Per-Item JSON List Tracking**: Added `json_list_path`, `json_item_key`, `json_track_field`, and `json_notify_fields` per-monitor settings in `index.php`, `app.js`, `api.php`, and `engine.php` so each monitor can customize which JSON array, item key, tracked field, and notification fields are used.
+- **Per-Scheme `categoryCodesWithCount` Notifications**: Added `Engine::detectSchemeCategoryChanges()` in `engine.php` to dispatch individual notifications with `schemeCode`, `schemeName`, and `categoryCodesWithCount` for each changed scheme in `schemeList` JSON responses.
 - **Monitored Targets Search & `Cmd+K` Command Palette**: Added live search input for Monitored Targets and a `Cmd+K` / `Ctrl+K` command palette in `index.php` and `app.js` for quick target search, tab navigation, and actions.
 - **Monitored Targets Pagination**: Added client-side pagination (`10` / `25` / `50` / `All` per page, `← Prev`, `Page X of Y`, `Next →`) to Monitored Targets in `index.php` and `app.js`.
 - **Request Pagination**: Added `offset`/`total` support to `RequestQueue::listRequests()` and `page`/`total_pages` pagination controls (`← Prev`, `Page X of Y`, `Next →`) to `requests.php`.

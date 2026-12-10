@@ -214,25 +214,59 @@ class Engine {
             Storage::logHistory($monitorId, 'CHANGE_DETECTED', "Change detected. New hash: " . substr($newHash, 0, 10), $diff);
 
             if (!empty($settings['notify_on_change']) && !empty($monitor['notify_on_change'] ?? true)) {
-                $msg = "Change detected on target: *{$monitor['name']}*\nChecked At: " . date('Y-m-d H:i:s') . "\nExtraction Mode: {$type}";
-                if (!empty($monitor['notes'])) {
-                    $msg .= "\nNotes: " . trim($monitor['notes']);
+                $schemeChanges = self::detectSchemeCategoryChanges($oldSnapshot, $newSnapshot, $monitor);
+                if ($schemeChanges !== null && count($schemeChanges) > 0) {
+                    foreach ($schemeChanges as $sc) {
+                        $lines = ["Change detected on target: *{$monitor['name']}*"];
+                        foreach ($sc['fields'] as $fieldName => $fieldVal) {
+                            $formatted = is_array($fieldVal) ? implode(', ', $fieldVal) : (string)$fieldVal;
+                            $lines[] = "{$fieldName}: {$formatted}";
+                        }
+                        $oldVal = is_array($sc['old_value']) ? implode(', ', $sc['old_value']) : (string)($sc['old_value'] ?? 'N/A');
+                        $lines[] = "Previous ({$sc['track_field']}): {$oldVal}";
+                        $lines[] = "Checked At: " . date('Y-m-d H:i:s');
+                        if (!empty($monitor['notes'])) {
+                            $lines[] = "Notes: " . trim($monitor['notes']);
+                        }
+                        $msg = implode("\n", $lines);
+                        $label = $sc['item_key_value'] ?? '';
+                        Notifier::dispatch(
+                            "🚨 {$monitor['name']}" . ($label !== '' ? " - {$label}" : ''),
+                            $msg,
+                            [
+                                'url' => $url,
+                                'diff' => $diff,
+                                'old_snapshot' => $oldSnapshot,
+                                'new_snapshot' => $newSnapshot,
+                                'diff_data' => $diffData,
+                                'type' => $type,
+                                'monitor' => $monitor,
+                                'change_id' => $changeEvent['id'] ?? '',
+                                'monitor_id' => $monitorId,
+                            ]
+                        );
+                    }
+                } else {
+                    $msg = "Change detected on target: *{$monitor['name']}*\nChecked At: " . date('Y-m-d H:i:s') . "\nExtraction Mode: {$type}";
+                    if (!empty($monitor['notes'])) {
+                        $msg .= "\nNotes: " . trim($monitor['notes']);
+                    }
+                    Notifier::dispatch(
+                        "🚨 Change Detected: {$monitor['name']}",
+                        $msg,
+                        [
+                            'url' => $url,
+                            'diff' => $diff,
+                            'old_snapshot' => $oldSnapshot,
+                            'new_snapshot' => $newSnapshot,
+                            'diff_data' => $diffData,
+                            'type' => $type,
+                            'monitor' => $monitor,
+                            'change_id' => $changeEvent['id'] ?? '',
+                            'monitor_id' => $monitorId,
+                        ]
+                    );
                 }
-                Notifier::dispatch(
-                    "🚨 Change Detected: {$monitor['name']}",
-                    $msg,
-                    [
-                        'url' => $url,
-                        'diff' => $diff,
-                        'old_snapshot' => $oldSnapshot,
-                        'new_snapshot' => $newSnapshot,
-                        'diff_data' => $diffData,
-                        'type' => $type,
-                        'monitor' => $monitor,
-                        'change_id' => $changeEvent['id'] ?? '',
-                        'monitor_id' => $monitorId,
-                    ]
-                );
             }
         } else {
             Storage::logHistory($monitorId, 'NO_CHANGE', "Check passed. Content identical (hash: " . substr($newHash, 0, 10) . ")");
@@ -291,5 +325,87 @@ class Engine {
         Storage::updateRuntimeQueue([]);
 
         return $results;
+    }
+
+    /**
+     * Resolve a dot-separated path (e.g. "data.schemeList") from a decoded JSON array.
+     */
+    private static function resolveJsonPath(array $data, string $path) {
+        if ($path === '') return $data;
+        $cur = $data;
+        foreach (explode('.', $path) as $seg) {
+            if (!is_array($cur) || !array_key_exists($seg, $cur)) {
+                return null;
+            }
+            $cur = $cur[$seg];
+        }
+        return $cur;
+    }
+
+    /**
+     * Detect per-item field changes in JSON list responses (configurable per monitor).
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    private static function detectSchemeCategoryChanges(string $oldSnapshot, string $newSnapshot, array $monitor = []): ?array {
+        $oldData = json_decode($oldSnapshot, true);
+        $newData = json_decode($newSnapshot, true);
+        if (!is_array($oldData) || !is_array($newData)) {
+            return null;
+        }
+
+        $listPath = trim((string)($monitor['json_list_path'] ?? ''));
+        $itemKey = trim((string)($monitor['json_item_key'] ?? '')) ?: 'schemeCode';
+        $trackField = trim((string)($monitor['json_track_field'] ?? '')) ?: 'categoryCodesWithCount';
+        $notifyFieldsRaw = trim((string)($monitor['json_notify_fields'] ?? ''));
+        $notifyFields = $notifyFieldsRaw !== ''
+            ? array_values(array_filter(array_map('trim', explode(',', $notifyFieldsRaw))))
+            : ['schemeCode', 'schemeName', $trackField];
+
+        if ($listPath !== '') {
+            $oldList = self::resolveJsonPath($oldData, $listPath);
+            $newList = self::resolveJsonPath($newData, $listPath);
+        } else {
+            $oldList = $oldData['schemeList'] ?? (isset($oldData[0][$itemKey]) ? $oldData : null);
+            $newList = $newData['schemeList'] ?? (isset($newData[0][$itemKey]) ? $newData : null);
+        }
+
+        if (!is_array($oldList) || !is_array($newList)) {
+            return null;
+        }
+
+        $oldByCode = [];
+        foreach ($oldList as $idx => $item) {
+            if (!is_array($item)) continue;
+            $code = (string)($item[$itemKey] ?? $item['key'] ?? $idx);
+            $oldByCode[$code] = $item;
+        }
+
+        $changes = [];
+        foreach ($newList as $idx => $item) {
+            if (!is_array($item) || !array_key_exists($trackField, $item)) continue;
+            $code = (string)($item[$itemKey] ?? $item['key'] ?? $idx);
+            $oldVal = $oldByCode[$code][$trackField] ?? null;
+            $newVal = $item[$trackField];
+
+            if (json_encode($oldVal) !== json_encode($newVal)) {
+                $fields = [];
+                foreach ($notifyFields as $nf) {
+                    if (array_key_exists($nf, $item)) {
+                        $val = $item[$nf];
+                        $fields[$nf] = is_string($val) ? trim($val) : $val;
+                    }
+                }
+                $changes[] = [
+                    'item_key_value' => $code,
+                    'track_field' => $trackField,
+                    'old_value' => $oldVal,
+                    'new_value' => $newVal,
+                    'fields' => $fields,
+                ];
+            }
+        }
+
+        return $changes;
     }
 }
