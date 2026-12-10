@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-10]
 ### Added
+- **Monitored Targets Search & `Cmd+K` Command Palette**: Added live search input for Monitored Targets and a `Cmd+K` / `Ctrl+K` command palette in `index.php` and `app.js` for quick target search, tab navigation, and actions.
 - **Monitored Targets Pagination**: Added client-side pagination (`10` / `25` / `50` / `All` per page, `← Prev`, `Page X of Y`, `Next →`) to Monitored Targets in `index.php` and `app.js`.
 - **Request Pagination**: Added `offset`/`total` support to `RequestQueue::listRequests()` and `page`/`total_pages` pagination controls (`← Prev`, `Page X of Y`, `Next →`) to `requests.php`.
 - **Configurable Auto Response Window**: Added `min`/`max` seconds setting in `RequestQueue` and `requests.php` UI/API (`api=set_window`), defaulting to `5s–30s` if not set.

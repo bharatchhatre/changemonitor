@@ -158,17 +158,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let monitorsCurrentPage = 1;
     let monitorsPageSize = 10;
+    let monitorsSearchQuery = '';
+
+    function rowMatchesFilters(row, activePaneId) {
+        const rawRowGroup = (row.getAttribute('data-group') || '').trim();
+        const normalizedRowGroup = (!rawRowGroup || rawRowGroup.toLowerCase() === 'ungrouped') ? 'ungrouped' : rawRowGroup.toLowerCase();
+        let groupMatch = false;
+        if (currentActiveGroup === 'all' || activePaneId === 'subtab-trash') {
+            groupMatch = true;
+        } else if (currentActiveGroup === 'ungrouped') {
+            groupMatch = (normalizedRowGroup === 'ungrouped');
+        } else {
+            groupMatch = (normalizedRowGroup === currentActiveGroup.toLowerCase());
+        }
+        if (!groupMatch) return false;
+        if (!monitorsSearchQuery) return true;
+        const text = (row.textContent || '').toLowerCase();
+        return text.includes(monitorsSearchQuery);
+    }
 
     function applyMonitorsPagination() {
         const activePane = document.querySelector('#tab-monitors .subtab-pane[style*="display: block"]') || document.getElementById('subtab-active');
         if (!activePane) return;
 
-        const matchingRows = Array.from(activePane.querySelectorAll('.monitor-row')).filter(row => {
-            const rawRowGroup = (row.getAttribute('data-group') || '').trim();
-            const normalizedRowGroup = (!rawRowGroup || rawRowGroup.toLowerCase() === 'ungrouped') ? 'ungrouped' : rawRowGroup.toLowerCase();
-            if (currentActiveGroup === 'all' || activePane.id === 'subtab-trash') return true;
-            if (currentActiveGroup === 'ungrouped') return normalizedRowGroup === 'ungrouped';
-            return normalizedRowGroup === currentActiveGroup.toLowerCase();
+        const allRows = Array.from(activePane.querySelectorAll('.monitor-row'));
+        const matchingRows = allRows.filter(row => rowMatchesFilters(row, activePane.id));
+        allRows.forEach(row => {
+            if (!matchingRows.includes(row)) {
+                row.style.display = 'none';
+                const cb = row.querySelector('.monitor-checkbox');
+                if (cb) cb.checked = false;
+            }
         });
 
         const total = matchingRows.length;
@@ -224,6 +244,161 @@ document.addEventListener('DOMContentLoaded', () => {
             monitorsPageSize = val === 'all' ? 'all' : (parseInt(val, 10) || 10);
             monitorsCurrentPage = 1;
             applyMonitorsPagination();
+        });
+    }
+
+    const monitorsSearchInput = document.getElementById('monitorsSearchInput');
+    if (monitorsSearchInput) {
+        monitorsSearchInput.addEventListener('input', (e) => {
+            monitorsSearchQuery = (e.target.value || '').trim().toLowerCase();
+            monitorsCurrentPage = 1;
+            applyMonitorsPagination();
+            updateBulkToolbar();
+        });
+    }
+
+    // ==========================================
+    // --- CMD+K / CTRL+K COMMAND PALETTE ---
+    // ==========================================
+    const cmdKModal = document.getElementById('cmdKModal');
+    const cmdKInput = document.getElementById('cmdKInput');
+    const cmdKResults = document.getElementById('cmdKResults');
+    const cmdKCloseBtn = document.getElementById('cmdKCloseBtn');
+    let cmdKSelectedIdx = 0;
+    let cmdKItems = [];
+
+    function getCmdKActions() {
+        const actions = [
+            { label: '🎯 Go to Monitored Targets', hint: 'Tab', run: () => { activateTab('tab-monitors'); activateSubtab('subtab-active'); } },
+            { label: '⏸️ Go to Inactive Targets', hint: 'Subtab', run: () => { activateTab('tab-monitors'); activateSubtab('subtab-inactive'); } },
+            { label: '🗑️ Go to Trash / Deleted', hint: 'Subtab', run: () => { activateTab('tab-monitors'); activateSubtab('subtab-trash'); } },
+            { label: '📊 Go to Analytics', hint: 'Tab', run: () => activateTab('tab-analytics') },
+            { label: '📜 Go to Activity Logs', hint: 'Tab', run: () => activateTab('tab-logs') },
+            { label: '⚙️ Go to Settings', hint: 'Tab', run: () => activateTab('tab-settings') },
+            { label: '🔍 Focus Monitored Targets Search', hint: 'Search', run: () => { activateTab('tab-monitors'); setTimeout(() => monitorsSearchInput?.focus(), 50); } },
+            { label: '➕ Add New Target', hint: 'Action', run: () => document.getElementById('addMonitorBtn')?.click() },
+            { label: '📦 Bulk Add Targets', hint: 'Action', run: () => document.getElementById('bulkAddBtn')?.click() },
+            { label: '▶ Run All Checks', hint: 'Action', run: () => document.getElementById('runAllBtn')?.click() },
+            { label: '💬 Open Requests / Captchas', hint: 'Page', run: () => { window.location.href = 'requests.php'; } }
+        ];
+        if (window.allMonitorsList && typeof window.allMonitorsList === 'object') {
+            Object.entries(window.allMonitorsList).forEach(([id, m]) => {
+                if (!m || m.deleted_at) return;
+                const name = m.name || m.url || id;
+                const url = m.url || '';
+                actions.push({
+                    label: `🎯 ${name}`,
+                    hint: url ? url.slice(0, 40) : 'Target',
+                    run: () => {
+                        activateTab('tab-monitors');
+                        activateSubtab(m.active === false ? 'subtab-inactive' : 'subtab-active');
+                        if (monitorsSearchInput) {
+                            monitorsSearchInput.value = name;
+                            monitorsSearchQuery = name.toLowerCase();
+                            monitorsCurrentPage = 1;
+                            applyMonitorsPagination();
+                        }
+                    }
+                });
+            });
+        }
+        return actions;
+    }
+
+    function renderCmdKResults(query) {
+        if (!cmdKResults) return;
+        const q = (query || '').trim().toLowerCase();
+        const all = getCmdKActions();
+        cmdKItems = q ? all.filter(item => item.label.toLowerCase().includes(q) || item.hint.toLowerCase().includes(q)).slice(0, 12) : all.slice(0, 10);
+        if (cmdKSelectedIdx >= cmdKItems.length) cmdKSelectedIdx = 0;
+
+        if (cmdKItems.length === 0) {
+            cmdKResults.innerHTML = '<div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.9rem;">No matching commands or targets</div>';
+            return;
+        }
+
+        cmdKResults.innerHTML = cmdKItems.map((item, idx) => `
+            <button type="button" data-cmdk-idx="${idx}" style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 0.75rem; min-height: 44px; border: none; border-radius: 8px; background: ${idx === cmdKSelectedIdx ? 'rgba(59, 130, 246, 0.2)' : 'transparent'}; color: var(--text-primary, #e2e8f0); cursor: pointer; text-align: left; font-size: 0.9rem;">
+                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.label}</span>
+                <span style="font-size: 0.75rem; color: var(--text-muted); flex-shrink: 0;">${item.hint}</span>
+            </button>
+        `).join('');
+    }
+
+    function openCmdK() {
+        if (!cmdKModal) return;
+        cmdKModal.style.display = 'flex';
+        cmdKSelectedIdx = 0;
+        if (cmdKInput) {
+            cmdKInput.value = '';
+            renderCmdKResults('');
+            setTimeout(() => cmdKInput.focus(), 10);
+        }
+    }
+
+    function closeCmdK() {
+        if (cmdKModal) cmdKModal.style.display = 'none';
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            if (cmdKModal && cmdKModal.style.display === 'flex') {
+                closeCmdK();
+            } else {
+                openCmdK();
+            }
+        } else if (e.key === 'Escape' && cmdKModal && cmdKModal.style.display === 'flex') {
+            e.preventDefault();
+            closeCmdK();
+        }
+    });
+
+    if (cmdKInput) {
+        cmdKInput.addEventListener('input', (e) => {
+            cmdKSelectedIdx = 0;
+            renderCmdKResults(e.target.value);
+        });
+        cmdKInput.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (cmdKItems.length) {
+                    cmdKSelectedIdx = (cmdKSelectedIdx + 1) % cmdKItems.length;
+                    renderCmdKResults(cmdKInput.value);
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (cmdKItems.length) {
+                    cmdKSelectedIdx = (cmdKSelectedIdx - 1 + cmdKItems.length) % cmdKItems.length;
+                    renderCmdKResults(cmdKInput.value);
+                }
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                const chosen = cmdKItems[cmdKSelectedIdx];
+                if (chosen) {
+                    closeCmdK();
+                    chosen.run();
+                }
+            }
+        });
+    }
+
+    if (cmdKResults) {
+        cmdKResults.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-cmdk-idx]');
+            if (!btn) return;
+            const idx = parseInt(btn.getAttribute('data-cmdk-idx'), 10);
+            const chosen = cmdKItems[idx];
+            if (chosen) {
+                closeCmdK();
+                chosen.run();
+            }
+        });
+    }
+    if (cmdKCloseBtn) cmdKCloseBtn.addEventListener('click', closeCmdK);
+    if (cmdKModal) {
+        cmdKModal.addEventListener('click', (e) => {
+            if (e.target === cmdKModal) closeCmdK();
         });
     }
 

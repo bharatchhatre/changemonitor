@@ -314,6 +314,12 @@ $trashCount = count($trash);
                     </div>
                 </div>
 
+                <!-- Monitored Targets Search & Group Filter -->
+                <div style="margin-bottom: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
+                    <input type="search" id="monitorsSearchInput" placeholder="Search monitored targets by name, URL, or group... (Cmd+K)"
+                        style="flex: 1; min-width: 220px; min-height: 44px; padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid var(--border-color, #334155); background: var(--bg-input, #0f172a); color: var(--text-primary, #e2e8f0); font-size: 0.9rem;">
+                </div>
+
                 <!-- Group / Category Filter Pills -->
                 <div class="group-filter-bar" id="groupFilterBar">
                     <span
@@ -2062,6 +2068,19 @@ $trashCount = count($trash);
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" onclick="closeModal('changeDetailModal')">Close</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Cmd+K Command Palette Modal -->
+    <div id="cmdKModal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px); align-items: flex-start; justify-content: center; padding: 10vh 1rem 1rem;">
+        <div style="width: 100%; max-width: 560px; background: var(--bg-panel, #0f172a); border: 1px solid var(--border-color, #334155); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); overflow: hidden;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color, #334155);">
+                <span style="color: var(--text-muted); font-size: 1rem;">⌘K</span>
+                <input type="text" id="cmdKInput" placeholder="Type a command or search targets..." autocomplete="off"
+                    style="flex: 1; background: transparent; border: none; outline: none; color: var(--text-primary, #e2e8f0); font-size: 0.95rem; min-height: 36px;">
+                <button type="button" id="cmdKCloseBtn" style="min-height: 36px; min-width: 36px; background: transparent; border: 1px solid var(--border-color, #334155); border-radius: 6px; color: var(--text-muted); cursor: pointer; font-size: 0.75rem;">ESC</button>
+            </div>
+            <div id="cmdKResults" style="max-height: 360px; overflow-y: auto; padding: 0.5rem;"></div>
         </div>
     </div>
 
