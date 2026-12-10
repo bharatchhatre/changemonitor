@@ -61,7 +61,8 @@ if (isset($_GET['api'])) {
 
     // 2. Poll pending / active requests and settings
     if ($_GET['api'] === 'list') {
-        $items = RequestQueue::listRequests(50);
+        $limit = isset($_GET['limit']) ? max(1, min(50, (int)$_GET['limit'])) : 3;
+        $items = RequestQueue::listRequests($limit);
         $autoEnabled = RequestQueue::isAutoResponseEnabled();
         $autoWindow = RequestQueue::getAutoResponseWindow();
         $analytics = RequestQueue::getAnalytics();
@@ -102,8 +103,9 @@ if (isset($_GET['api'])) {
     exit;
 }
 
-// Render Request/Response Dashboard View
-$requests = RequestQueue::listRequests(50);
+// Render Request/Response Dashboard View (default 3 most recent to keep initial load fast)
+$displayLimit = 3;
+$requests = RequestQueue::listRequests($displayLimit);
 $autoResponseEnabled = RequestQueue::isAutoResponseEnabled();
 $autoResponseWindow = RequestQueue::getAutoResponseWindow();
 $analytics = RequestQueue::getAnalytics();
@@ -468,9 +470,27 @@ $analytics = RequestQueue::getAnalytics();
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
+        <div style="text-align: center; margin-top: 1.25rem;">
+            <button type="button" id="toggleLimitBtn" onclick="toggleShowAll()" style="min-height: 44px; padding: 0.5rem 1.25rem; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+                Show More (up to 50)
+            </button>
+        </div>
     </div>
 
     <script>
+        let currentLimit = 3;
+        let lastRenderSig = '';
+        let currentWindow = <?= json_encode($autoResponseWindow) ?>;
+
+        function toggleShowAll() {
+            currentLimit = currentLimit === 3 ? 50 : 3;
+            const btn = document.getElementById('toggleLimitBtn');
+            if (btn) {
+                btn.textContent = currentLimit === 3 ? 'Show More (up to 50)' : 'Show Less (3)';
+            }
+            lastRenderSig = '';
+            refreshList();
+        }
         // Submit response manually
         async function sendResponse(id) {
             const input = document.getElementById('input-' + id);
@@ -541,6 +561,7 @@ $analytics = RequestQueue::getAnalytics();
                 });
                 const data = await res.json();
                 if (data.success && data.auto_response_window) {
+                    currentWindow = data.auto_response_window;
                     minInput.value = data.auto_response_window.min;
                     maxInput.value = data.auto_response_window.max;
                     if (summary) {
@@ -558,10 +579,11 @@ $analytics = RequestQueue::getAnalytics();
             }
         }
 
-        // Poll list every 1.5 seconds to pick up new incoming requests
+        // Poll list every 2.5 seconds (paused when tab is hidden)
         async function refreshList() {
+            if (document.hidden) return;
             try {
-                const res = await fetch('requests.php?api=list');
+                const res = await fetch(`requests.php?api=list&limit=${currentLimit}`);
                 if (res.status === 401) {
                     if (window._pollTimer) clearInterval(window._pollTimer);
                     window.location.href = 'index.php';
@@ -584,6 +606,7 @@ $analytics = RequestQueue::getAnalytics();
                     }
                     // Sync window if changed remotely
                     if (data.auto_response_window) {
+                        currentWindow = data.auto_response_window;
                         const minInput = document.getElementById('windowMinInput');
                         const maxInput = document.getElementById('windowMaxInput');
                         const summary = document.getElementById('windowSummary');
@@ -653,6 +676,8 @@ $analytics = RequestQueue::getAnalytics();
             if (!grid) return;
 
             if (items.length === 0) {
+                if (lastRenderSig === 'empty') return;
+                lastRenderSig = 'empty';
                 grid.innerHTML = `
                     <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 1rem; color: var(--text-muted);">
                         <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📥</div>
@@ -664,11 +689,16 @@ $analytics = RequestQueue::getAnalytics();
                 return;
             }
 
+            const sig = items.map(r => `${r.id}:${r.status}:${r.source || ''}:${r.response_text || ''}`).join('|');
+            if (sig === lastRenderSig) return;
+            lastRenderSig = sig;
+
             // Keep focus if an input is being typed in
             const activeElementId = document.activeElement ? document.activeElement.id : null;
             const activeValue = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.value : '';
 
             // Sync toggle if changed remotely
+            const toggle = document.getElementById('autoResponseToggle');
             const isAutoOn = toggle ? toggle.checked : true;
 
             let html = '';
@@ -679,8 +709,15 @@ $analytics = RequestQueue::getAnalytics();
                 let actionHtml = '';
                 if (isPending) {
                     const waitInfoHtml = isAutoOn
-                        ? `<div class="timer-bar"><div class="timer-fill" style="width: 100%;"></div></div>`
-                        : `<div style="font-size: 0.75rem; color: #38bdf8; display: flex; align-items: center; gap: 0.35rem; margin-top: 0.25rem;">⏳ Waiting for manual response (No time limit)</div>`;
+                        ? `<div class="timer-bar"><div class="timer-fill" style="width: 100%;"></div></div>
+                           <div class="live-timer-row" data-ts="${r.timestamp || ''}" style="font-size: 0.75rem; color: #cbd5e1; display: flex; justify-content: space-between; margin-top: 0.25rem;">
+                               <span class="live-elapsed">Elapsed: 0.0s</span>
+                               <span class="live-eta" style="color: #f59e0b;">Auto-response: ...</span>
+                           </div>`
+                        : `<div class="live-timer-row" data-ts="${r.timestamp || ''}" style="font-size: 0.75rem; color: #38bdf8; display: flex; justify-content: space-between; margin-top: 0.25rem;">
+                               <span class="live-elapsed">Elapsed: 0.0s</span>
+                               <span>Manual only (no timeout)</span>
+                           </div>`;
 
                     actionHtml = `
                         ${waitInfoHtml}
@@ -704,7 +741,7 @@ $analytics = RequestQueue::getAnalytics();
                             <span class="status-pill ${pillClass}">${r.status}</span>
                         </div>
                         <div class="img-container">
-                            <img src="requests.php?action=view_image&id=${encodeURIComponent(r.id)}" alt="Request Image">
+                            <img src="requests.php?action=view_image&id=${encodeURIComponent(r.id)}" alt="Request Image" loading="lazy">
                         </div>
                         <div style="font-size: 0.8rem; color: var(--text-muted);">Received: ${r.created_at}</div>
                         ${actionHtml}
@@ -725,7 +762,37 @@ $analytics = RequestQueue::getAnalytics();
             return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
-        setInterval(refreshList, 1500);
+        window._pollTimer = setInterval(refreshList, 2500);
+
+        function updateLiveTimers() {
+            const nowSec = Date.now() / 1000;
+            const rows = document.querySelectorAll('.live-timer-row[data-ts]');
+            const minW = currentWindow && typeof currentWindow.min === 'number' ? currentWindow.min : 5;
+            const maxW = currentWindow && typeof currentWindow.max === 'number' ? currentWindow.max : 30;
+            for (const row of rows) {
+                const ts = parseFloat(row.getAttribute('data-ts'));
+                if (isNaN(ts) || ts <= 0) continue;
+                const elapsed = Math.max(0, nowSec - ts);
+                const elapsedEl = row.querySelector('.live-elapsed');
+                if (elapsedEl) {
+                    elapsedEl.textContent = `Elapsed: ${elapsed.toFixed(1)}s`;
+                }
+                const etaEl = row.querySelector('.live-eta');
+                if (etaEl) {
+                    const remMin = Math.max(0, minW - elapsed);
+                    const remMax = Math.max(0, maxW - elapsed);
+                    if (remMax <= 0) {
+                        etaEl.textContent = 'Auto-response: resolving...';
+                    } else if (remMin <= 0) {
+                        etaEl.textContent = `Auto-response: ≤ ${remMax.toFixed(1)}s`;
+                    } else {
+                        etaEl.textContent = `Auto-response: ${remMin.toFixed(1)}s–${remMax.toFixed(1)}s`;
+                    }
+                }
+            }
+        }
+        setInterval(updateLiveTimers, 200);
+        updateLiveTimers();
     </script>
 </body>
 </html>
