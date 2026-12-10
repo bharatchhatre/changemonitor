@@ -318,7 +318,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
                     <button type="button" class="btn btn-primary btn-sm" onclick="runMonitorNow('${escapeHtml(id)}', this)" style="min-height: 44px;">▶ Run Check</button>
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="openEditMonitorModal('${escapeHtml(id)}')" style="min-height: 44px;">✏️ Edit</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="viewHistory('${escapeHtml(id)}')" style="min-height: 44px;">📜 History</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="editMonitor(window.allMonitorsList['${escapeHtml(id)}'])" style="min-height: 44px;">✏️ Edit</button>
                     <button type="button" class="btn btn-danger btn-sm" onclick="deleteMonitor('${escapeHtml(id)}', '${escapeHtml(m.name || id)}')" style="min-height: 44px;">🗑️</button>
                 </div>
             </div>
@@ -646,7 +647,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
                     <button type="button" class="btn btn-primary btn-sm" onclick="runMonitorNow('${escapeHtml(id)}', this)" style="min-height: 44px;">▶ Run Check</button>
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="openEditMonitorModal('${escapeHtml(id)}')" style="min-height: 44px;">✏️ Edit</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="viewHistory('${escapeHtml(id)}')" style="min-height: 44px;">📜 History</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="editMonitor(window.allMonitorsList['${escapeHtml(id)}'])" style="min-height: 44px;">✏️ Edit</button>
                     <button type="button" class="btn btn-danger btn-sm" onclick="deleteMonitor('${escapeHtml(id)}', '${escapeHtml(m.name || id)}')" style="min-height: 44px;">🗑️</button>
                 </div>
             </div>
