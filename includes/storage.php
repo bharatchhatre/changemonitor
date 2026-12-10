@@ -1371,7 +1371,9 @@ class Storage {
     }
 
     public static function getDummies(): array {
-        self::init();
+        if (!is_dir(DATA_DIR)) {
+            @mkdir(DATA_DIR, 0755, true);
+        }
         $file = DATA_DIR . '/dummies.json';
         if (!file_exists($file)) {
             return [];
