@@ -149,9 +149,9 @@ $pollIntervalMicroseconds = 250000; // 0.25 seconds
 $startTime = microtime(true);
 
 if (!$isAutoEnabled) {
-    // Increase script execution timeout to prevent PHP from killing the connection
-    @set_time_limit(0);
-    @ini_set('max_execution_time', '0');
+    // Cap execution timeout to 120s so unanswered requests cannot permanently exhaust PHP workers
+    @set_time_limit(120);
+    @ini_set('max_execution_time', '120');
 }
 
 if ($reqId) {

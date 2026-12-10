@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Admin Auth on `requests.php`**: Enforced `Auth::check()` on `requests.php` (redirecting unauthenticated page visits to `index.php` and returning `401` for unauthenticated API/image requests).
 - **Session Lock on `requests.php`**: Added `session_write_close()` after `Auth::check()` so concurrent image loads (`view_image`) and polling (`api=list`) do not serialize on the PHP session lock.
 - **Captcha Storage Pruning**: Added `RequestQueue::pruneExcess(50)` in `createRequest()` and `listRequests()` so old `.json`/`.png` captcha files beyond the 50 shown on `requests.php` are automatically deleted.
-- **`requests.php` Performance Optimization**: Limited default captcha display and `api=list` polling to 3 items (with a **Show More (up to 50)** toggle), added `loading="lazy"` on images, skipped redundant DOM re-renders when items are unchanged, and paused polling when the tab is hidden (`2.5s` interval).
+- **`requests.php` Performance Optimization**: Limited default captcha display and `api=list` polling to 3 items (with a **Show More (up to 50)** toggle), added `loading="lazy"` and `Cache-Control: private, max-age=3600` on `view_image`, skipped redundant DOM re-renders when items are unchanged, paused polling when the tab is hidden (`5s` interval), and capped `Auto Response = OFF` max execution time to `120s` in `image-notification-service/index.php`.
 
 ## [2026-12-07]
 ### Fixed

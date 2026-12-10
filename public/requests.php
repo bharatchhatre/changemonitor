@@ -31,6 +31,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'view_image') {
     if ($imgPath && file_exists($imgPath)) {
         header('Content-Type: image/png');
         header('Content-Length: ' . filesize($imgPath));
+        header('Cache-Control: private, max-age=3600');
         readfile($imgPath);
         exit;
     }
@@ -762,7 +763,7 @@ $analytics = RequestQueue::getAnalytics();
             return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
-        window._pollTimer = setInterval(refreshList, 2500);
+        window._pollTimer = setInterval(refreshList, 5000);
 
         function updateLiveTimers() {
             const nowSec = Date.now() / 1000;
