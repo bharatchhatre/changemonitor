@@ -156,9 +156,81 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let monitorsCurrentPage = 1;
+    let monitorsPageSize = 10;
+
+    function applyMonitorsPagination() {
+        const activePane = document.querySelector('#tab-monitors .subtab-pane[style*="display: block"]') || document.getElementById('subtab-active');
+        if (!activePane) return;
+
+        const matchingRows = Array.from(activePane.querySelectorAll('.monitor-row')).filter(row => {
+            const rawRowGroup = (row.getAttribute('data-group') || '').trim();
+            const normalizedRowGroup = (!rawRowGroup || rawRowGroup.toLowerCase() === 'ungrouped') ? 'ungrouped' : rawRowGroup.toLowerCase();
+            if (currentActiveGroup === 'all' || activePane.id === 'subtab-trash') return true;
+            if (currentActiveGroup === 'ungrouped') return normalizedRowGroup === 'ungrouped';
+            return normalizedRowGroup === currentActiveGroup.toLowerCase();
+        });
+
+        const total = matchingRows.length;
+        const pageSize = monitorsPageSize === 'all' ? Math.max(1, total) : monitorsPageSize;
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        if (monitorsCurrentPage > totalPages) monitorsCurrentPage = totalPages;
+        if (monitorsCurrentPage < 1) monitorsCurrentPage = 1;
+
+        const startIdx = (monitorsCurrentPage - 1) * pageSize;
+        const endIdx = startIdx + pageSize;
+
+        matchingRows.forEach((row, idx) => {
+            const visible = idx >= startIdx && idx < endIdx;
+            row.style.display = visible ? '' : 'none';
+            if (!visible) {
+                const cb = row.querySelector('.monitor-checkbox');
+                if (cb) cb.checked = false;
+            }
+        });
+
+        const prevBtn = document.getElementById('monitorsPrevBtn');
+        const nextBtn = document.getElementById('monitorsNextBtn');
+        const pageInfo = document.getElementById('monitorsPageInfo');
+        const bar = document.getElementById('monitorsPaginationBar');
+
+        if (bar) bar.style.display = total === 0 ? 'none' : 'flex';
+        if (prevBtn) prevBtn.disabled = monitorsCurrentPage <= 1;
+        if (nextBtn) nextBtn.disabled = monitorsCurrentPage >= totalPages;
+        if (pageInfo) pageInfo.textContent = `Page ${monitorsCurrentPage} of ${totalPages} (${total} targets)`;
+    }
+
+    const monitorsPrevBtn = document.getElementById('monitorsPrevBtn');
+    const monitorsNextBtn = document.getElementById('monitorsNextBtn');
+    const monitorsPageSizeSelect = document.getElementById('monitorsPageSize');
+
+    if (monitorsPrevBtn) {
+        monitorsPrevBtn.addEventListener('click', () => {
+            if (monitorsCurrentPage > 1) {
+                monitorsCurrentPage--;
+                applyMonitorsPagination();
+            }
+        });
+    }
+    if (monitorsNextBtn) {
+        monitorsNextBtn.addEventListener('click', () => {
+            monitorsCurrentPage++;
+            applyMonitorsPagination();
+        });
+    }
+    if (monitorsPageSizeSelect) {
+        monitorsPageSizeSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            monitorsPageSize = val === 'all' ? 'all' : (parseInt(val, 10) || 10);
+            monitorsCurrentPage = 1;
+            applyMonitorsPagination();
+        });
+    }
+
     // Group Filter Row Visibility
     function filterRowsByGroup(groupName) {
         currentActiveGroup = groupName || 'all';
+        monitorsCurrentPage = 1;
         try {
             sessionStorage.setItem('active_group', currentActiveGroup);
         } catch (e) { }
@@ -193,6 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
+        applyMonitorsPagination();
         updateBulkToolbar();
     }
 

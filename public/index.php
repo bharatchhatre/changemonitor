@@ -704,6 +704,24 @@ $trashCount = count($trash);
                         </table>
                     </div>
                 </div>
+
+                <!-- Monitored Targets Pagination Bar -->
+                <div id="monitorsPaginationBar" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color, #1e293b);">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <label for="monitorsPageSize" style="font-size: 0.85rem; color: var(--text-muted);">Show:</label>
+                        <select id="monitorsPageSize" style="min-height: 44px; padding: 0.35rem 0.65rem; border-radius: 6px; border: 1px solid var(--border-color, #334155); background: var(--bg-input, #0f172a); color: var(--text-primary, #e2e8f0); font-size: 0.85rem;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="all">All</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+                        <button type="button" id="monitorsPrevBtn" class="btn btn-secondary btn-sm" style="min-height: 44px; min-width: 44px;">← Prev</button>
+                        <span id="monitorsPageInfo" style="font-size: 0.85rem; color: var(--text-muted); padding: 0 0.25rem;">Page 1 of 1</span>
+                        <button type="button" id="monitorsNextBtn" class="btn btn-secondary btn-sm" style="min-height: 44px; min-width: 44px;">Next →</button>
+                    </div>
+                </div>
             </div>
         </div>
 
