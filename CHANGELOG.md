@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-11]
 ### Fixed
+- Enforced Telegram's 4096-character message limit in `Notifier::sendTelegram()` (truncating at 3950 chars) so large diffs don't fail with `Bad Request: message is too long`.
 - Preserved full formatted diff in `Notifier::sendTelegram()` HTTP 400 Markdown fallback instead of truncating to 800 chars.
 ### Changed
 - Bumped minor version to `1.25.0`.

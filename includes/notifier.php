@@ -200,6 +200,11 @@ class Notifier {
             $text .= "\n\n🔍 *View Comparison:* " . $comparisonUrl;
         }
 
+        // Telegram Bot API hard limit is 4096 characters
+        if (mb_strlen($text) > 4000) {
+            $text = mb_substr($text, 0, 3950) . "\n\n... (truncated; see full diff/snapshots)";
+        }
+
         $payload = [
             'chat_id' => $chatId,
             'text' => $text,
@@ -224,6 +229,9 @@ class Notifier {
         // Fallback if markdown parsing fails: send the same formatted text without parse_mode
         if (!$success && $code === 400) {
             $plainText = str_replace(['*', '`', '_'], '', $text);
+            if (mb_strlen($plainText) > 4000) {
+                $plainText = mb_substr($plainText, 0, 3950) . "\n\n... (truncated; see full diff/snapshots)";
+            }
 
             $ch2 = curl_init($url);
             curl_setopt($ch2, CURLOPT_RETURNTRANSFER, true);
