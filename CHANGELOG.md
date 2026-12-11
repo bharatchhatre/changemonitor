@@ -1,4 +1,4 @@
-# Changelog
+for # Changelog
 
 All notable changes to this project will be documented in this file.
 
@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`requests.php` Performance Optimization**: Limited default captcha display and `api=list` polling to 3 items (with a **Show More (up to 50)** toggle), added `loading="lazy"` and `Cache-Control: private, max-age=3600` on `view_image`, skipped redundant DOM re-renders when items are unchanged, paused polling when the tab is hidden (`5s` interval), and capped `Auto Response = OFF` max execution time to `120s` in `image-notification-service/index.php`.
 
 ## [2026-12-11]
+### Fixed
+- Preserved full formatted diff in `Notifier::sendTelegram()` HTTP 400 Markdown fallback instead of truncating to 800 chars.
 ### Changed
 - Bumped minor version to `1.25.0`.
 - Increased inline notification diff limits in `DiffFormatter::formatTelegramText()` and `formatWhatsAppText()` from 15 lines / 120 chars to 40 lines / 200 chars so multiple concurrent changes are displayed clearly.

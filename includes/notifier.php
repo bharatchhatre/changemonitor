@@ -221,12 +221,9 @@ class Notifier {
         $data = json_decode((string)$resp, true);
         $success = ($code === 200 && !empty($data['ok']));
 
-        // Fallback if markdown parsing fails
+        // Fallback if markdown parsing fails: send the same formatted text without parse_mode
         if (!$success && $code === 400) {
-            $plainText = "🔔 [{$subject}]\n\n" . strip_tags($message);
-            if (!empty($targetUrl)) $plainText .= "\nTarget: " . $targetUrl;
-            if (!empty($context['diff'])) $plainText .= "\n\nDiff:\n" . substr($context['diff'], 0, 800);
-            if (!empty($comparisonUrl)) $plainText .= "\n\nView Comparison: " . $comparisonUrl;
+            $plainText = str_replace(['*', '`', '_'], '', $text);
 
             $ch2 = curl_init($url);
             curl_setopt($ch2, CURLOPT_RETURNTRANSFER, true);
