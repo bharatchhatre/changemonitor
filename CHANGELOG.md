@@ -26,6 +26,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Captcha Storage Pruning**: Added `RequestQueue::pruneExcess(50)` in `createRequest()` and `listRequests()` so old `.json`/`.png` captcha files beyond the 50 shown on `requests.php` are automatically deleted.
 - **`requests.php` Performance Optimization**: Limited default captcha display and `api=list` polling to 3 items (with a **Show More (up to 50)** toggle), added `loading="lazy"` and `Cache-Control: private, max-age=3600` on `view_image`, skipped redundant DOM re-renders when items are unchanged, paused polling when the tab is hidden (`5s` interval), and capped `Auto Response = OFF` max execution time to `120s` in `image-notification-service/index.php`.
 
+## [2026-12-11]
+### Changed
+- Bumped minor version to `1.25.0`.
+- Increased inline notification diff limits in `DiffFormatter::formatTelegramText()` and `formatWhatsAppText()` from 15 lines / 120 chars to 40 lines / 200 chars so multiple concurrent changes are displayed clearly.
+
 ## [2026-12-07]
 ### Fixed
 - Supported case-insensitive tag names (e.g. `soap:body`, `GetProposalStagesResult`) in `Extractor::extractXml()` with decoded XML node output.

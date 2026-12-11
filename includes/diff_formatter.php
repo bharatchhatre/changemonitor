@@ -343,7 +343,7 @@ class DiffFormatter {
 
         $lineCount = 0;
         foreach ($changedLines as $item) {
-            if ($lineCount >= 15) {
+            if ($lineCount >= 40) {
                 $text .= "\n_... (" . (count($changedLines) - $lineCount) . " more changes) ..._\n";
                 break;
             }
@@ -352,8 +352,8 @@ class DiffFormatter {
             $lineNo = $item['line_no'];
             $ctx = !empty($item['context']) ? " `[{$item['context']}]`" : "";
             $lineContent = trim((string)$item['text']);
-            if (strlen($lineContent) > 120) {
-                $lineContent = substr($lineContent, 0, 117) . '...';
+            if (strlen($lineContent) > 200) {
+                $lineContent = substr($lineContent, 0, 197) . '...';
             }
 
             if ($item['type'] === 'added') {
@@ -387,7 +387,7 @@ class DiffFormatter {
 
         $lineCount = 0;
         foreach ($changedLines as $item) {
-            if ($lineCount >= 15) {
+            if ($lineCount >= 40) {
                 $text .= "\n_... (" . (count($changedLines) - $lineCount) . " more changes) ..._\n";
                 break;
             }
@@ -396,8 +396,8 @@ class DiffFormatter {
             $lineNo = $item['line_no'];
             $ctx = !empty($item['context']) ? " [{$item['context']}]" : "";
             $lineContent = trim((string)$item['text']);
-            if (strlen($lineContent) > 120) {
-                $lineContent = substr($lineContent, 0, 117) . '...';
+            if (strlen($lineContent) > 200) {
+                $lineContent = substr($lineContent, 0, 197) . '...';
             }
 
             if ($item['type'] === 'added') {
