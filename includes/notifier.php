@@ -23,10 +23,16 @@ class Notifier {
         if (!empty($settings['app_url'])) {
             return rtrim($settings['app_url'], '/');
         }
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        if (php_sapi_name() === 'cli' || empty($_SERVER['HTTP_HOST'])) {
+            return 'https://bharatchhatre.com/changedetector';
+        }
+        $scheme = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')) ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'];
         $script = $_SERVER['SCRIPT_NAME'] ?? '';
         $dir = rtrim(dirname($script), '/\\');
+        if ($dir === '/public') {
+            $dir = '';
+        }
         return $scheme . '://' . $host . ($dir ? $dir : '');
     }
 
