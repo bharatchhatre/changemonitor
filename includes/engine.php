@@ -126,10 +126,15 @@ class Engine {
 
         // Handle HTTP Fetch Error
         if (!$fetchResult['success']) {
+            $wasDown = !empty($monitor['is_down']);
             $errorMsg = $fetchResult['error'] ?? "HTTP Request failed ($httpCode)";
             $monitor['last_check_at'] = $now;
             $monitor['last_status_code'] = $httpCode;
             $monitor['last_error'] = $errorMsg;
+            $monitor['is_down'] = true;
+            if (!$wasDown) {
+                $monitor['down_since'] = $now;
+            }
             $monitor['check_count'] = ($monitor['check_count'] ?? 0) + 1;
             Storage::saveMonitor($monitor);
 
@@ -139,7 +144,19 @@ class Engine {
             }
 
             // Send error notification if enabled
-            if (!empty($settings['notify_on_error']) && !empty($monitor['notify_on_error'])) {
+            if (!empty($monitor['notify_on_downtime'])) {
+                if (!$wasDown) {
+                    $errBody = "Target went down [{$monitor['name']}]\nURL: {$url}\nStatus Code: {$httpCode}\nError: {$errorMsg}";
+                    if (!empty($monitor['notes'])) {
+                        $errBody .= "\n\nNotes: " . trim($monitor['notes']);
+                    }
+                    Notifier::dispatch(
+                        "🔴 Monitor Down: {$monitor['name']}",
+                        $errBody,
+                        ['url' => $url]
+                    );
+                }
+            } elseif (!empty($settings['notify_on_error']) && !empty($monitor['notify_on_error'])) {
                 $errBody = "Failed to check target [{$monitor['name']}]\nURL: {$url}\nStatus Code: {$httpCode}\nError: {$errorMsg}";
                 if (!empty($monitor['notes'])) {
                     $errBody .= "\n\nNotes: " . trim($monitor['notes']);
@@ -169,10 +186,15 @@ class Engine {
         $extractResult = Extractor::extract($fetchResult['body'], $type, $selector, $fetchResult['headers'], $extractOptions);
 
         if (!$extractResult['success']) {
+            $wasDown = !empty($monitor['is_down']);
             $errorMsg = "Extraction Error: " . $extractResult['error'];
             $monitor['last_check_at'] = $now;
             $monitor['last_status_code'] = $httpCode;
             $monitor['last_error'] = $errorMsg;
+            $monitor['is_down'] = true;
+            if (!$wasDown) {
+                $monitor['down_since'] = $now;
+            }
             $monitor['check_count'] = ($monitor['check_count'] ?? 0) + 1;
             Storage::saveMonitor($monitor);
 
@@ -181,7 +203,19 @@ class Engine {
                 Storage::recordCheckStats($monitorId, false, false, $durationMs, $httpCode);
             }
 
-            if (!empty($settings['notify_on_error']) && !empty($monitor['notify_on_error'])) {
+            if (!empty($monitor['notify_on_downtime'])) {
+                if (!$wasDown) {
+                    $errBody = "Target extraction failed [{$monitor['name']}]\nURL: {$url}\nError: {$errorMsg}";
+                    if (!empty($monitor['notes'])) {
+                        $errBody .= "\n\nNotes: " . trim($monitor['notes']);
+                    }
+                    Notifier::dispatch(
+                        "🔴 Monitor Down (Selector): {$monitor['name']}",
+                        $errBody,
+                        ['url' => $url]
+                    );
+                }
+            } elseif (!empty($settings['notify_on_error']) && !empty($monitor['notify_on_error'])) {
                 Notifier::dispatch(
                     "⚠️ Selector Error: {$monitor['name']}",
                     "Target extraction failed for [{$monitor['name']}]\nURL: {$url}\nError: {$errorMsg}",
@@ -212,10 +246,15 @@ class Engine {
             $diff = $diffResult['raw'];
         }
 
+        $wasDown = !empty($monitor['is_down']);
+        $downSince = $monitor['down_since'] ?? null;
+
         // Update Monitor State
         $monitor['last_check_at'] = $now;
         $monitor['last_status_code'] = $httpCode;
         $monitor['last_error'] = null;
+        $monitor['is_down'] = false;
+        $monitor['down_since'] = null;
         $monitor['check_count'] = ($monitor['check_count'] ?? 0) + 1;
         $monitor['last_snapshot'] = $newSnapshot;
         $monitor['last_hash'] = $newHash;
@@ -232,6 +271,32 @@ class Engine {
         $newSnapFile = Storage::saveSnapshot($monitorId, $newSnapshot, ($hasChanged || $isInitial));
         if (!$isTestMonitor) {
             Storage::recordCheckStats($monitorId, true, $hasChanged, $durationMs, $httpCode);
+        }
+
+        // Notify if monitor recovered from downtime
+        if ($wasDown && !empty($monitor['notify_on_downtime'])) {
+            Storage::logHistory($monitorId, 'RECOVERED', "Monitor is back live (HTTP $httpCode)");
+            $downtimeStr = '';
+            if (!empty($downSince)) {
+                $secs = max(0, strtotime($now) - strtotime($downSince));
+                $hrs = intdiv($secs, 3600);
+                $mins = intdiv($secs % 3600, 60);
+                $remSecs = $secs % 60;
+                $parts = [];
+                if ($hrs > 0) $parts[] = "{$hrs}h";
+                if ($mins > 0) $parts[] = "{$mins}m";
+                $parts[] = "{$remSecs}s";
+                $downtimeStr = "\nDowntime: " . implode(' ', $parts);
+            }
+            $upBody = "Target is back live [{$monitor['name']}]\nURL: {$url}\nStatus Code: {$httpCode}{$downtimeStr}\nChecked At: " . date('Y-m-d H:i:s');
+            if (!empty($monitor['notes'])) {
+                $upBody .= "\n\nNotes: " . trim($monitor['notes']);
+            }
+            Notifier::dispatch(
+                "🟢 Monitor Back Live: {$monitor['name']}",
+                $upBody,
+                ['url' => $url]
+            );
         }
 
         // History Logging & Notifications

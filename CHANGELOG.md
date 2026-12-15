@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2026-12-16]
+### Added
+- **Downtime & Recovery Alerts (`notify_on_downtime`)**: Added per-monitor, bulk add, and bulk edit option (`Notify on 1st Error & Back Live`) in `engine.php`, `storage.php`, `api.php`, `index.php`, and `app.js` to send a single alert on the 1st error, suppress repeated error alerts while down, and notify when the target comes back live (with downtime duration) while still notifying on content changes as usual.
+
 ## [2026-12-10]
 ### Added
 - **Dummy Response Data & Show-Only Notification Mode**: Added `🧪 Dummy Data` tab (`index.php`, `app.js`, `api.php`, `storage.php`, `dummy.php`) to create/edit/delete mock responses and launch test monitors, plus `Save as Dummy Set` and `Notification Delivery Mode` (`Show & Send` vs `Show Only (Test / Dry Run)`) in `engine.php`.

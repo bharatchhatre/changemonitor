@@ -1474,6 +1474,10 @@ $trashCount = count($trash);
                             <input type="checkbox" id="monitorNotifyError" checked>
                             Notify on Error
                         </label>
+                        <label class="checkbox-label" title="Notify on 1st error only, then notify when back live (and on change as usual)">
+                            <input type="checkbox" id="monitorNotifyDowntime">
+                            Notify on 1st Error &amp; Back Live
+                        </label>
                         <label class="checkbox-label">
                             <input type="checkbox" id="monitorNotifyWhatsapp">
                             💬 Send WhatsApp on Change
@@ -1726,6 +1730,10 @@ $trashCount = count($trash);
                             <input type="checkbox" id="bulkNotifyError" checked>
                             Notify on Error
                         </label>
+                        <label class="checkbox-label" title="Notify on 1st error only, then notify when back live (and on change as usual)">
+                            <input type="checkbox" id="bulkNotifyDowntime">
+                            Notify on 1st Error &amp; Back Live
+                        </label>
                         <label class="checkbox-label">
                             <input type="checkbox" id="bulkNotifyWhatsapp">
                             💬 Send WhatsApp on Change
@@ -1954,6 +1962,9 @@ $trashCount = count($trash);
                                 </label>
                                 <label class="checkbox-label">
                                     <input type="checkbox" id="bulkEditNotifyErrorVal" checked> Notify on Error
+                                </label>
+                                <label class="checkbox-label" title="Notify on 1st error only, then notify when back live (and on change as usual)">
+                                    <input type="checkbox" id="bulkEditNotifyDowntimeVal"> Notify on 1st Error &amp; Back Live
                                 </label>
                                 <label class="checkbox-label">
                                     <input type="checkbox" id="bulkEditNotifyWhatsappVal"> 💬 Send WhatsApp on Change

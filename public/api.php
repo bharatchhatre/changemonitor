@@ -180,6 +180,7 @@ try {
                 'simulate_delay' => !empty($input['simulate_delay']),
                 'notify_on_change' => !empty($input['notify_on_change']),
                 'notify_on_error' => !empty($input['notify_on_error']),
+                'notify_on_downtime' => !empty($input['notify_on_downtime']),
                 'notify_whatsapp' => !empty($input['notify_whatsapp']),
                 'notify_mode' => (($input['notify_mode'] ?? 'show_and_send') === 'show_only') ? 'show_only' : 'show_and_send',
                 'notes' => trim($input['notes'] ?? ''),
@@ -215,6 +216,7 @@ try {
                 'simulate_delay' => !empty($input['default_simulate_delay']),
                 'notify_on_change' => isset($input['default_notify_on_change']) ? !empty($input['default_notify_on_change']) : true,
                 'notify_on_error' => isset($input['default_notify_on_error']) ? !empty($input['default_notify_on_error']) : true,
+                'notify_on_downtime' => !empty($input['default_notify_on_downtime']),
                 'notify_whatsapp' => !empty($input['default_notify_whatsapp']),
                 'status' => $input['default_status'] ?? 'active',
             ];
@@ -253,6 +255,7 @@ try {
                     'simulate_delay' => isset($item['simulate_delay']) ? !empty($item['simulate_delay']) : $defaults['simulate_delay'],
                     'notify_on_change' => isset($item['notify_on_change']) ? !empty($item['notify_on_change']) : $defaults['notify_on_change'],
                     'notify_on_error' => isset($item['notify_on_error']) ? !empty($item['notify_on_error']) : $defaults['notify_on_error'],
+                    'notify_on_downtime' => isset($item['notify_on_downtime']) ? !empty($item['notify_on_downtime']) : $defaults['notify_on_downtime'],
                     'notify_whatsapp' => isset($item['notify_whatsapp']) ? !empty($item['notify_whatsapp']) : $defaults['notify_whatsapp'],
                     'status' => $item['status'] ?? $defaults['status'],
                 ];

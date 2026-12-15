@@ -275,6 +275,9 @@ class Storage {
             if (isset($fields['notify_on_error'])) {
                 $monitors[$id]['notify_on_error'] = !empty($fields['notify_on_error']);
             }
+            if (isset($fields['notify_on_downtime'])) {
+                $monitors[$id]['notify_on_downtime'] = !empty($fields['notify_on_downtime']);
+            }
             if (isset($fields['notify_whatsapp'])) {
                 $monitors[$id]['notify_whatsapp'] = !empty($fields['notify_whatsapp']);
             }

@@ -1667,6 +1667,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setChecked('monitorStripTags', data.strip_tags);
         setChecked('monitorNotifyChange', data.notify_on_change !== false);
         setChecked('monitorNotifyError', data.notify_on_error !== false);
+        setChecked('monitorNotifyDowntime', !!data.notify_on_downtime);
         setChecked('monitorNotifyWhatsapp', !!data.notify_whatsapp);
         setVal('monitorNotifyMode', data.notify_mode || 'show_and_send');
         setVal('monitorNotes', data.notes || '');
@@ -1744,6 +1745,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 strip_tags: document.getElementById('monitorStripTags')?.checked || false,
                 notify_on_change: document.getElementById('monitorNotifyChange')?.checked !== false,
                 notify_on_error: document.getElementById('monitorNotifyError')?.checked !== false,
+                notify_on_downtime: !!document.getElementById('monitorNotifyDowntime')?.checked,
                 notify_whatsapp: document.getElementById('monitorNotifyWhatsapp')?.checked || false,
                 notify_mode: document.getElementById('monitorNotifyMode')?.value || 'show_and_send',
                 notes: document.getElementById('monitorNotes')?.value || '',
@@ -4038,6 +4040,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const commonStrip = getCommonVal(m => m.strip_tags !== false, true);
                 const commonNotifyChange = getCommonVal(m => m.notify_on_change !== false, true);
                 const commonNotifyError = getCommonVal(m => m.notify_on_error !== false, true);
+                const commonNotifyDowntime = getCommonVal(m => !!m.notify_on_downtime, false);
                 const commonNotifyWa = getCommonVal(m => !!m.notify_whatsapp, false);
 
                 const stripCb = document.getElementById('bulkEditStripTagsVal');
@@ -4048,6 +4051,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (stripCb) stripCb.checked = commonStrip;
                 if (changeCb) changeCb.checked = commonNotifyChange;
                 if (errorCb) errorCb.checked = commonNotifyError;
+                const downtimeCb = document.getElementById('bulkEditNotifyDowntimeVal');
+                if (downtimeCb) downtimeCb.checked = commonNotifyDowntime;
                 if (waCb) waCb.checked = commonNotifyWa;
             }
 
@@ -4098,6 +4103,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 fields.strip_tags = document.getElementById('bulkEditStripTagsVal')?.checked;
                 fields.notify_on_change = document.getElementById('bulkEditNotifyChangeVal')?.checked;
                 fields.notify_on_error = document.getElementById('bulkEditNotifyErrorVal')?.checked;
+                fields.notify_on_downtime = !!document.getElementById('bulkEditNotifyDowntimeVal')?.checked;
                 fields.notify_whatsapp = document.getElementById('bulkEditNotifyWhatsappVal')?.checked || false;
             }
 
@@ -4355,6 +4361,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 run_baseline: document.getElementById('bulkRunBaseline').checked,
                 default_notify_on_change: document.getElementById('bulkNotifyChange').checked,
                 default_notify_on_error: document.getElementById('bulkNotifyError').checked,
+                default_notify_on_downtime: !!document.getElementById('bulkNotifyDowntime')?.checked,
                 default_notify_whatsapp: document.getElementById('bulkNotifyWhatsapp')?.checked || false,
                 csrf_token: csrfToken
             };
