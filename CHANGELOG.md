@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-16]
 ### Added
+- **Archive Error Logs**: Added `Storage::archiveLogsByIds()`, `archive_logs` API action, `logArchiveSelect` filter (`Active Only` / `Archived Only` / `All Logs`), and `Archive Selected` / `Unarchive Selected` button in Server Error & System Logs.
 - **Downtime & Recovery Alerts (`notify_on_downtime`)**: Added per-monitor, bulk add, and bulk edit option (`Notify on 1st Error & Back Live`) in `engine.php`, `storage.php`, `api.php`, `index.php`, and `app.js` to send a single alert on the 1st error, suppress repeated error alerts while down, and notify when the target comes back live (with downtime duration) while still notifying on content changes as usual.
 
 ## [2026-12-10]

@@ -830,6 +830,8 @@ $trashCount = count($trash);
                     <div class="panel-title">Server Error & System Logs</div>
                     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                         <button class="btn btn-secondary btn-sm" id="refreshLogsBtn">🔄 Refresh</button>
+                        <button class="btn btn-secondary btn-sm" id="archiveSelectedLogsBtn" style="display: none;">📦
+                            <span id="archiveSelectedLogsLabel">Archive Selected</span> (<span id="selectedArchiveLogsCount">0</span>)</button>
                         <button class="btn btn-secondary btn-sm" id="deleteSelectedLogsBtn" style="display: none;">🗑️
                             Delete Selected (<span id="selectedLogsCount">0</span>)</button>
                         <button class="btn btn-danger btn-sm" id="clearLogsBtn">🔥 Clear All Logs</button>
@@ -853,6 +855,13 @@ $trashCount = count($trash);
                             <option value="ERROR">ERROR</option>
                             <option value="WARNING">WARNING</option>
                             <option value="INFO">INFO</option>
+                        </select>
+                    </div>
+                    <div style="width: 140px;">
+                        <select id="logArchiveSelect" class="form-control" style="min-height: 38px;">
+                            <option value="active">Active Only</option>
+                            <option value="archived">Archived Only</option>
+                            <option value="all">All Logs</option>
                         </select>
                     </div>
                     <div style="width: 140px;">

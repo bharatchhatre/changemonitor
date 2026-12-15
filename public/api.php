@@ -598,6 +598,22 @@ try {
             ]);
             break;
 
+        // --- Archive/Unarchive Specific Logs by IDs ---
+        case 'archive_logs':
+            $logIds = $input['log_ids'] ?? [];
+            $archive = isset($input['archive']) ? (bool)$input['archive'] : true;
+            if (empty($logIds) || !is_array($logIds)) {
+                throw new \InvalidArgumentException('Log IDs array is required');
+            }
+
+            $count = Storage::archiveLogsByIds($logIds, $archive);
+            echo json_encode([
+                'success' => true,
+                'count' => $count,
+                'message' => ($archive ? "Archived" : "Unarchived") . " {$count} log entry(s)",
+            ]);
+            break;
+
         // --- Delete Specific Logs by IDs ---
         case 'delete_logs':
             $logIds = $input['log_ids'] ?? [];
@@ -796,8 +812,9 @@ try {
             $category = $_GET['category'] ?? $input['category'] ?? '';
             $date = $_GET['date'] ?? $input['date'] ?? '';
             $limit = (int)($_GET['limit'] ?? $input['limit'] ?? 200);
+            $archiveFilter = $_GET['archive'] ?? $input['archive'] ?? 'active';
 
-            $logs = Storage::getLogs(search: $search, level: $level, category: $category, date: (string)$date, limit: $limit);
+            $logs = Storage::getLogs(search: $search, level: $level, category: $category, date: (string)$date, limit: $limit, archiveFilter: (string)$archiveFilter);
             echo json_encode(['success' => true, 'logs' => $logs, 'count' => count($logs)]);
             break;
 

@@ -534,7 +534,7 @@ class Storage {
      * @param int $limit Max rows to return
      * @return array
      */
-    public static function getLogs(string $search = '', string $level = '', string $category = '', string|int $date = '', int $limit = 200): array {
+    public static function getLogs(string $search = '', string $level = '', string $category = '', string|int $date = '', int $limit = 200, string $archiveFilter = 'active'): array {
         if (is_int($date)) {
             $limit = $date;
             $date = '';
@@ -570,6 +570,15 @@ class Storage {
                     'context' => [],
                     'ip' => '',
                 ];
+            }
+
+            // Filter Archive Status
+            $isArchived = !empty($row['archived']);
+            if ($archiveFilter === 'active' && $isArchived) {
+                continue;
+            }
+            if ($archiveFilter === 'archived' && !$isArchived) {
+                continue;
             }
 
             // Filter Date
@@ -638,6 +647,38 @@ class Storage {
     /**
      * Delete specific log entries by their unique IDs and decrement error stats
      */
+    public static function archiveLogsByIds(array $logIds, bool $archive = true): int {
+        $logFile = CM_LOGS_DIR . '/error.log';
+        if (!file_exists($logFile) || empty($logIds)) {
+            return 0;
+        }
+
+        $lines = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (!$lines) return 0;
+
+        $idSet = array_flip($logIds);
+        $updatedLines = [];
+        $updatedCount = 0;
+
+        foreach ($lines as $line) {
+            $row = json_decode($line, true);
+            if ($row && isset($row['id']) && isset($idSet[$row['id']])) {
+                $row['archived'] = $archive;
+                $row['archived_at'] = $archive ? date('c') : null;
+                $updatedLines[] = json_encode($row);
+                $updatedCount++;
+            } else {
+                $updatedLines[] = $line;
+            }
+        }
+
+        if ($updatedCount > 0) {
+            file_put_contents($logFile, implode("\n", $updatedLines) . "\n", LOCK_EX);
+        }
+
+        return $updatedCount;
+    }
+
     public static function deleteLogsByIds(array $logIds): int {
         $logFile = CM_LOGS_DIR . '/error.log';
         if (!file_exists($logFile) || empty($logIds)) {

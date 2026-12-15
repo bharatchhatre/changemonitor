@@ -3033,9 +3033,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const logSearchInput = document.getElementById('logSearchInput');
     const logDateInput = document.getElementById('logDateInput');
     const logLevelSelect = document.getElementById('logLevelSelect');
+    const logArchiveSelect = document.getElementById('logArchiveSelect');
     const logCategorySelect = document.getElementById('logCategorySelect');
     const refreshLogsBtn = document.getElementById('refreshLogsBtn');
     const clearLogsBtn = document.getElementById('clearLogsBtn');
+    const archiveSelectedLogsBtn = document.getElementById('archiveSelectedLogsBtn');
+    const archiveSelectedLogsLabel = document.getElementById('archiveSelectedLogsLabel');
+    const selectedArchiveLogsCount = document.getElementById('selectedArchiveLogsCount');
     const deleteSelectedLogsBtn = document.getElementById('deleteSelectedLogsBtn');
     const selectedLogsCount = document.getElementById('selectedLogsCount');
     const selectAllLogsCheckbox = document.getElementById('selectAllLogsCheckbox');
@@ -3060,6 +3064,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const checked = document.querySelectorAll('.log-checkbox:checked');
         const count = checked.length;
         if (selectedLogsCount) selectedLogsCount.textContent = count;
+        if (selectedArchiveLogsCount) selectedArchiveLogsCount.textContent = count;
+        if (archiveSelectedLogsLabel) {
+            const isArchivedView = logArchiveSelect && logArchiveSelect.value === 'archived';
+            archiveSelectedLogsLabel.textContent = isArchivedView ? 'Unarchive Selected' : 'Archive Selected';
+        }
+        if (archiveSelectedLogsBtn) {
+            archiveSelectedLogsBtn.style.display = count > 0 ? 'inline-flex' : 'none';
+        }
         if (deleteSelectedLogsBtn) {
             deleteSelectedLogsBtn.style.display = count > 0 ? 'inline-flex' : 'none';
         }
@@ -3176,6 +3188,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const level = logLevelSelect ? logLevelSelect.value : '';
         const category = logCategorySelect ? logCategorySelect.value : '';
         const date = logDateInput ? logDateInput.value.trim() : '';
+        const archive = logArchiveSelect ? logArchiveSelect.value : 'active';
 
         const params = new URLSearchParams({
             action: 'get_logs',
@@ -3183,6 +3196,7 @@ document.addEventListener('DOMContentLoaded', () => {
             level: level,
             category: category,
             date: date,
+            archive: archive,
             limit: 200
         });
 
@@ -3286,6 +3300,37 @@ document.addEventListener('DOMContentLoaded', () => {
             showToast('Network error deleting log', 'error');
         }
     };
+
+    if (logArchiveSelect) {
+        logArchiveSelect.addEventListener('change', () => {
+            if (typeof loadLogs === 'function') loadLogs();
+        });
+    }
+
+    if (archiveSelectedLogsBtn) {
+        archiveSelectedLogsBtn.addEventListener('click', async () => {
+            const checked = Array.from(document.querySelectorAll('.log-checkbox:checked')).map(cb => cb.value);
+            if (!checked.length) return;
+            const isArchivedView = logArchiveSelect && logArchiveSelect.value === 'archived';
+            const archive = !isArchivedView;
+            try {
+                const res = await fetch('api.php?action=archive_logs', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    body: JSON.stringify({ log_ids: checked, archive, csrf_token: csrfToken })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message || 'Logs updated', 'success');
+                    if (typeof loadLogs === 'function') loadLogs();
+                } else {
+                    showToast(data.error || 'Failed to archive logs', 'error');
+                }
+            } catch (e) {
+                showToast('Network error archiving logs', 'error');
+            }
+        });
+    }
 
     if (deleteSelectedLogsBtn) {
         deleteSelectedLogsBtn.addEventListener('click', async () => {
