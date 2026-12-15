@@ -822,6 +822,7 @@ try {
         case 'get_stats':
             $stats = Storage::getStats();
             $stats['active_changes'] = Storage::countActiveChanges();
+            $stats['active_errors'] = Storage::countActiveErrors();
             echo json_encode(['success' => true, 'stats' => $stats]);
             break;
 

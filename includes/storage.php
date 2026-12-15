@@ -679,6 +679,25 @@ class Storage {
         return $updatedCount;
     }
 
+    public static function countActiveErrors(): int {
+        $logFile = CM_LOGS_DIR . '/error.log';
+        if (!file_exists($logFile)) {
+            return 0;
+        }
+        $lines = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (!$lines) {
+            return 0;
+        }
+        $count = 0;
+        foreach ($lines as $line) {
+            $row = json_decode($line, true);
+            if ($row && empty($row['archived'])) {
+                $count++;
+            }
+        }
+        return $count;
+    }
+
     public static function deleteLogsByIds(array $logIds): int {
         $logFile = CM_LOGS_DIR . '/error.log';
         if (!file_exists($logFile) || empty($logIds)) {

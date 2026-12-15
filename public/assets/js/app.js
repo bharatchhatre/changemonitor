@@ -3052,8 +3052,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const statValChanges = document.getElementById('statValChanges');
                 const statValErrors = document.getElementById('statValErrors');
                 const activeChanges = data.stats.active_changes !== undefined ? data.stats.active_changes : (data.stats.total_changes || 0);
+                const activeErrors = data.stats.active_errors !== undefined ? data.stats.active_errors : (data.stats.total_errors || 0);
                 if (statValChanges) statValChanges.textContent = Number(activeChanges).toLocaleString();
-                if (statValErrors) statValErrors.textContent = Number(data.stats.total_errors || 0).toLocaleString();
+                if (statValErrors) statValErrors.textContent = Number(activeErrors).toLocaleString();
             }
         } catch (e) {
             console.error('Failed to refresh dashboard stats', e);
@@ -3323,6 +3324,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.success) {
                     showToast(data.message || 'Logs updated', 'success');
                     if (typeof loadLogs === 'function') loadLogs();
+                    refreshDashboardStats();
                 } else {
                     showToast(data.error || 'Failed to archive logs', 'error');
                 }
