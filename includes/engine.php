@@ -153,7 +153,7 @@ class Engine {
                     Notifier::dispatch(
                         "🔴 Monitor Down: {$monitor['name']}",
                         $errBody,
-                        ['url' => $url]
+                        ['url' => $url, 'monitor' => $monitor]
                     );
                 }
             } elseif (!empty($settings['notify_on_error']) && !empty($monitor['notify_on_error'])) {
@@ -212,7 +212,7 @@ class Engine {
                     Notifier::dispatch(
                         "🔴 Monitor Down (Selector): {$monitor['name']}",
                         $errBody,
-                        ['url' => $url]
+                        ['url' => $url, 'monitor' => $monitor]
                     );
                 }
             } elseif (!empty($settings['notify_on_error']) && !empty($monitor['notify_on_error'])) {
@@ -295,7 +295,7 @@ class Engine {
             Notifier::dispatch(
                 "🟢 Monitor Back Live: {$monitor['name']}",
                 $upBody,
-                ['url' => $url]
+                ['url' => $url, 'monitor' => $monitor]
             );
         }
 

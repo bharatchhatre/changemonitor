@@ -139,7 +139,28 @@ foreach (array_slice($notifEntries, 0, 100) as $entry) {
             <div><strong>Item Key Field:</strong> <code><?= htmlspecialchars($monitor['json_item_key'] ?? 'schemeCode (default)') ?></code></div>
             <div><strong>Tracked Field:</strong> <code><?= htmlspecialchars($monitor['json_track_field'] ?? 'categoryCodesWithCount (default)') ?></code></div>
             <div><strong>Notify Fields:</strong> <code><?= htmlspecialchars($monitor['json_notify_fields'] ?? '—') ?></code></div>
+            <div><strong>Downtime Alerts (1st Error &amp; Back Live):</strong> <?= !empty($monitor['notify_on_downtime']) ? 'Yes' : 'No' ?></div>
+            <div><strong>WhatsApp on Change:</strong> <?= !empty($monitor['notify_whatsapp']) ? 'Yes' : 'No' ?></div>
             <div><strong>Last Error:</strong> <?= htmlspecialchars($monitor['last_error'] ?? 'None') ?></div>
+        </div>
+        <div style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;">
+            <label class="checkbox-label" style="min-height: 44px; display: inline-flex; align-items: center; gap: 0.4rem;">
+                <input type="checkbox" id="quickNotifyChange" <?= !empty($monitor['notify_on_change'] ?? true) ? 'checked' : '' ?>>
+                Notify on Change
+            </label>
+            <label class="checkbox-label" style="min-height: 44px; display: inline-flex; align-items: center; gap: 0.4rem;">
+                <input type="checkbox" id="quickNotifyError" <?= !empty($monitor['notify_on_error'] ?? true) ? 'checked' : '' ?>>
+                Notify on Error
+            </label>
+            <label class="checkbox-label" style="min-height: 44px; display: inline-flex; align-items: center; gap: 0.4rem;">
+                <input type="checkbox" id="quickNotifyDowntime" <?= !empty($monitor['notify_on_downtime']) ? 'checked' : '' ?>>
+                Notify on 1st Error &amp; Back Live
+            </label>
+            <label class="checkbox-label" style="min-height: 44px; display: inline-flex; align-items: center; gap: 0.4rem;">
+                <input type="checkbox" id="quickNotifyWhatsapp" <?= !empty($monitor['notify_whatsapp']) ? 'checked' : '' ?>>
+                💬 WhatsApp on Change
+            </label>
+            <button type="button" class="btn btn-primary btn-sm" id="saveQuickNotifBtn" style="min-height: 44px;">💾 Save Notification Settings</button>
         </div>
     </details>
 
@@ -243,6 +264,37 @@ foreach (array_slice($notifEntries, 0, 100) as $entry) {
                 body: JSON.stringify({ id: monitorId })
             });
             location.reload();
+        });
+
+        document.getElementById('saveQuickNotifBtn')?.addEventListener('click', async function () {
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            try {
+                const res = await fetch('api.php?action=bulk_edit_monitors', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    body: JSON.stringify({
+                        ids: [monitorId],
+                        csrf_token: csrfToken,
+                        fields: {
+                            notify_on_change: !!document.getElementById('quickNotifyChange')?.checked,
+                            notify_on_error: !!document.getElementById('quickNotifyError')?.checked,
+                            notify_on_downtime: !!document.getElementById('quickNotifyDowntime')?.checked,
+                            notify_whatsapp: !!document.getElementById('quickNotifyWhatsapp')?.checked
+                        }
+                    })
+                });
+                const data = await res.json();
+                if (!data.success) {
+                    alert(data.error || 'Failed to save notification settings');
+                } else {
+                    location.reload();
+                }
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '💾 Save Notification Settings';
+            }
         });
 
         document.getElementById('deleteSingleBtn')?.addEventListener('click', async function () {
