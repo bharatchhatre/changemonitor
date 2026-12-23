@@ -203,7 +203,7 @@ class Notifier {
         }
 
         if (!empty($comparisonUrl)) {
-            $text .= "\n\n🔍 *View Comparison:* " . $comparisonUrl;
+            $text .= "\n\n🔍 [View Comparison]({$comparisonUrl})";
         }
 
         // Telegram Bot API hard limit is 4096 characters

@@ -33,6 +33,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-12-23]
 ### Fixed
+- Fixed Telegram Markdown stripping underscores in `View Comparison` URLs by formatting as a Markdown link `[View Comparison](url)`.
+- Filtered Changes Explorer by `monitor_id` in `app.js` when opening `?route=changes&monitor_id=...` without `change_id`.
 - Passed `monitor_id` and `monitor` in `Engine::runCheck()` error notifications so `View Comparison` links open the specific monitor's changes page (`?route=changes&monitor_id=...`).
 
 ## [2026-12-14]

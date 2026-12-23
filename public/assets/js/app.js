@@ -1193,6 +1193,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.openChangeDetail(urlChangeId, urlMonitorId || null);
             }
         }, 300);
+    } else if (urlMonitorId && urlRoute === 'changes') {
+        setTimeout(() => {
+            const filterEl = document.getElementById('changesMonitorFilter');
+            if (filterEl) {
+                filterEl.value = urlMonitorId;
+                filterEl.dispatchEvent(new Event('change'));
+            }
+        }, 300);
     }
 
     let initialSubtab = null;
