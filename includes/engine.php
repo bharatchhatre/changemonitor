@@ -164,7 +164,11 @@ class Engine {
                 Notifier::dispatch(
                     "⚠️ Monitor Error: {$monitor['name']}",
                     $errBody,
-                    ['url' => $url]
+                    [
+                        'url' => $url,
+                        'monitor_id' => $monitorId,
+                        'monitor' => $monitor,
+                    ]
                 );
             }
 

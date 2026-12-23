@@ -31,6 +31,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Captcha Storage Pruning**: Added `RequestQueue::pruneExcess(50)` in `createRequest()` and `listRequests()` so old `.json`/`.png` captcha files beyond the 50 shown on `requests.php` are automatically deleted.
 - **`requests.php` Performance Optimization**: Limited default captcha display and `api=list` polling to 3 items (with a **Show More (up to 50)** toggle), added `loading="lazy"` and `Cache-Control: private, max-age=3600` on `view_image`, skipped redundant DOM re-renders when items are unchanged, paused polling when the tab is hidden (`5s` interval), and capped `Auto Response = OFF` max execution time to `120s` in `image-notification-service/index.php`.
 
+## [2026-12-23]
+### Fixed
+- Passed `monitor_id` and `monitor` in `Engine::runCheck()` error notifications so `View Comparison` links open the specific monitor's changes page (`?route=changes&monitor_id=...`).
+
 ## [2026-12-14]
 ### Fixed
 - Fixed `Notifier::getAppUrl()` returning `http://localhost/home2...` when executed via CLI cron; now falls back to `https://bharatchhatre.com/changedetector` so `View Comparison` links in notifications always use the live domain.
